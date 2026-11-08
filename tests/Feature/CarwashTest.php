@@ -161,6 +161,25 @@ class CarwashTest extends TestCase
         $this->actingAs($staff->fresh())->getJson('/api/session')->assertJsonPath('user.theme', 'comfort');
     }
 
+    public function test_primary_color_is_validated_saved_per_account_and_can_be_reset(): void
+    {
+        $customer = User::factory()->create();
+        $otherCustomer = User::factory()->create();
+
+        $this->actingAs($customer)->getJson('/api/session')->assertJsonPath('user.primary_color', null);
+        $this->patchJson('/api/profile/theme', ['primary_color' => 'red'])->assertUnprocessable();
+        $this->patchJson('/api/profile/theme', ['primary_color' => '#b03090'])->assertOk();
+        $this->patchJson('/api/profile/theme', ['theme' => 'dark'])->assertOk();
+
+        $this->actingAs($otherCustomer)->getJson('/api/session')->assertJsonPath('user.primary_color', null);
+        $this->actingAs($customer->fresh())->getJson('/api/session')
+            ->assertJsonPath('user.primary_color', '#b03090')->assertJsonPath('user.theme', 'dark');
+
+        $this->patchJson('/api/profile/theme', ['primary_color' => null])->assertOk();
+        $this->actingAs($customer->fresh())->getJson('/api/session')
+            ->assertJsonPath('user.primary_color', null)->assertJsonPath('user.theme', 'dark');
+    }
+
     public function test_registration_ignores_supplied_role_and_password_reset_allows_login(): void
     {
         Notification::fake();

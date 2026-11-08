@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownRight, ArrowRight, CalendarDays, CarFront, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Diamond, Droplets, Gauge, LayoutDashboard, LogOut, MapPin, QrCode, ReceiptText, Settings, Sparkles, Users } from 'lucide-react';
 import './carwash.css';
@@ -126,7 +127,7 @@ function DayStrip({ start, count, max, date, onSelect }) {
 function HeroPhoto({ business }) {
     const state = useData('/slots?date=' + business.today);
     const next = state.data?.slots[0];
-    return <div className="hero-photo">
+    return <div className="hero-photo" data-reveal="right">
         <img src="/tideway-wash.jpg" alt="A freshly washed silver car outside a coastal wash bay" fetchPriority="high"/>
         <a href="/book" className="hero-availability">
             <span className="service-icon"><CalendarDays size={18}/></span><span><small>A little time for a little shine</small><strong>{next ? 'Next available today · ' + time(next) : 'Check available wash times'}</strong></span><ArrowDownRight size={17}/>
@@ -138,8 +139,8 @@ function Availability({ business }) {
     const [date, setDate] = useState(business.today);
     const state = useData('/slots?date=' + date);
     return <section id="booking" className="container section availability">
-        <div><p className="eyebrow">A GOOD TIME TO SHINE</p><h2>Make room for<br/>a fresh feeling.</h2><p className="muted">Check the schedule before you head over. Your spot is reserved in just a few moments.</p><a href="/book" className="button primary"><ArrowRight size={16}/> Check all availability</a></div>
-        <div className="panel"><div className="section-title"><h3>{dateLabel(date)}</h3><span className="badge confirmed">Open until {time(business.settings.closes + ':00')}</span></div>
+        <div data-reveal="left" className="reveal-copy"><p className="eyebrow">A GOOD TIME TO SHINE</p><h2>Make room for<br/>a fresh feeling.</h2><p className="muted">Check the schedule before you head over. Your spot is reserved in just a few moments.</p><a href="/book" className="button primary"><ArrowRight size={16}/> Check all availability</a></div>
+        <div className="panel" data-reveal="right"><div className="section-title"><h3>{dateLabel(date)}</h3><span className="badge confirmed">Open until {time(business.settings.closes + ':00')}</span></div>
             <DayStrip start={business.today} count={5} date={date} onSelect={setDate}/>
             <div className="time-grid">{state.data?.slots.slice(0, 4).map(slot => <a key={slot} href={'/book?date=' + date + '&slot=' + slot}>{time(slot)}</a>)}</div>
             {state.loading ? <p className="muted">Loading availability…</p> : !state.error && !state.data?.slots.length ? <p className="muted">No times available. Choose another date.</p> : <small className="muted">Available times are shown in local business time.</small>}
@@ -154,14 +155,33 @@ function Landing({ business, user }) {
     const extras = services.filter(item => item.kind === 'addon');
     const headline = settings.tagline.match(/^(.+?[.!?])\s+(.+)$/);
     const icons = [Droplets, Sparkles, Diamond];
+    const landingContent = useRef(null);
     useEffect(() => {
         if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+        if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const content = landingContent.current;
+        const observer = new IntersectionObserver(entries => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-revealed');
+                    observer.unobserve(entry.target);
+                }
+            }
+        }, { threshold: 0.12 });
+
+        content.classList.add('scroll-reveals');
+        content.querySelectorAll('[data-reveal]').forEach(element => observer.observe(element));
+        return () => {
+            observer.disconnect();
+            content.classList.remove('scroll-reveals');
+        };
     }, []);
     return <>
         <PublicHeader settings={settings} user={user}/>
-        <main>
+        <main ref={landingContent}>
             <div className="hero-band"><section className="container hero">
-                <div className="hero-copy"><p className="eyebrow"><span/> PROFESSIONAL CAR CARE</p>
+                <div className="hero-copy reveal-copy" data-reveal="left"><p className="eyebrow"><span/> PROFESSIONAL CAR CARE</p>
                     <h1>{headline ? <>{headline[1]} <span>{headline[2]}</span></> : settings.tagline}</h1>
                     <p className="intro">Good car care should feel effortless. Book a little shine with our friendly team and leave the rest to us.</p>
                     <div className="actions"><a href="/book" className="button primary"><ArrowRight size={17}/> Book your wash</a><a href="#services" className="button outline">Explore services</a></div>
@@ -170,46 +190,46 @@ function Landing({ business, user }) {
                 <HeroPhoto business={business}/>
             </section></div>
             <div className="benefit-band"><div className="container benefits">
-                <span><Droplets/> Thoughtful water use</span><span><Sparkles/> Hand-finished with care</span><span><Clock3/> A time that works for you</span><span><ReceiptText/> Simple, upfront prices</span>
+                <span data-reveal="left"><Droplets/> Thoughtful water use</span><span data-reveal="left"><Sparkles/> Hand-finished with care</span><span data-reveal="right"><Clock3/> A time that works for you</span><span data-reveal="right"><ReceiptText/> Simple, upfront prices</span>
             </div></div>
             <section id="services" className="container section">
-                <div className="section-title service-heading"><div><p className="eyebrow">MADE FOR YOUR EVERYDAY</p><h2>Find your kind of clean.</h2></div><p className="muted">Choose a wash to see available times.</p></div>
+                <div className="section-title service-heading"><div data-reveal="left" className="reveal-copy"><p className="eyebrow">MADE FOR YOUR EVERYDAY</p><h2>Find your kind of clean.</h2></div><p className="muted" data-reveal="right">Choose a wash to see available times.</p></div>
                 {!washes.length && <p className="panel empty">There are no washes available to book right now.</p>}
                 <div className="service-grid">{washes.map((item, index) => {
                     const Icon = icons[index % icons.length];
-                    return <article className="service-card" key={item.id}>
+                    return <article className="service-card reveal-copy" key={item.id} data-reveal={['left', 'center', 'right'][index % 3]}>
                         <div className="section-title"><span className="service-icon"><Icon size={23}/></span></div>
                         <h3>{item.name}</h3><p>{item.description}</p><div className="service-price"><strong>{money(item.price)}</strong><small> / vehicle</small></div>
                         <a className="button outline" href={'/book?service=' + item.id}>Book {item.name}<ArrowRight size={16}/></a>
                     </article>;
                 })}</div>
                 {washes.length > 0 && extras.length > 0 && <div className="service-extras">
-                    <h3>Optional add-ons</h3>
-                    <p className="muted">Add an extra to any main wash.</p>
-                    <div className="service-grid">{extras.map(item => <article className="service-card" key={item.id}>
+                    <h3 data-reveal="left">Optional add-ons</h3>
+                    <p className="muted" data-reveal="left">Add an extra to any main wash.</p>
+                    <div className="service-grid">{extras.map((item, index) => <article className="service-card reveal-copy" key={item.id} data-reveal={index % 2 === 0 ? 'left' : 'right'}>
                         <h3>{item.name}</h3><p>{item.description}</p>
                         <a className="button outline" href={'/book?service=' + item.id}>Add to a wash · {money(item.price)}<ArrowRight size={16}/></a>
                     </article>)}</div>
                 </div>}
             </section>
             <section id="how-it-works" className="steps-band"><div className="container steps">
-                <div><p className="eyebrow">LESS FUSS, MORE FRESH</p><h2>Your next clean,<br/>in three easy steps.</h2></div>
+                <div data-reveal="left" className="reveal-copy"><p className="eyebrow">LESS FUSS, MORE FRESH</p><h2>Your next clean,<br/>in three easy steps.</h2></div>
                 {[
                     ['Pick your clean', 'Choose the service that fits your car and your day.'],
                     ['Make it your time', 'See live availability and reserve a time online.'],
                     ['Arrive. Relax. Shine.', 'Bring your car. We’ll take good care of the rest.'],
-                ].map(([title, copy], index) => <article key={title}><span>0{index + 1}</span><h3>{title}</h3><p>{copy}</p></article>)}
+                ].map(([title, copy], index) => <article key={title} className="reveal-copy" data-reveal={index === 0 ? 'left' : 'right'}><span>0{index + 1}</span><h3>{title}</h3><p>{copy}</p></article>)}
             </div></section>
             <Availability business={business}/>
             <section id="location" className="container section visit">
-                <img src="/tideway-detail.jpg" alt="A wash attendant drying a silver car by hand" loading="lazy"/>
-                <div><p className="eyebrow">YOUR NEIGHBORHOOD CAR CARE</p><h2>Come by. Leave brighter.</h2><p className="muted">Friendly people, careful hands, and a clean you can feel.</p>
+                <img data-reveal="left" src="/tideway-detail.jpg" alt="A wash attendant drying a silver car by hand" loading="lazy"/>
+                <div data-reveal="right" className="reveal-copy"><p className="eyebrow">YOUR NEIGHBORHOOD CAR CARE</p><h2>Come by. Leave brighter.</h2><p className="muted">Friendly people, careful hands, and a clean you can feel.</p>
                     <div className="visit-details"><div><h3>Find us</h3><p>{settings.address}</p><a href={'tel:' + settings.phone.replace(/[^+\d]/g, '')}>{settings.phone}</a></div>
                         <div><h3>Opening hours</h3><p>Daily, {time(settings.opens + ':00')} – {time(settings.closes + ':00')}</p></div></div>
                     <div className="actions"><a className="button outline" href={map(settings.address)} target="_blank" rel="noreferrer"><MapPin size={16}/> Get directions</a><a className="button primary" href="/book">Book a wash</a></div>
                 </div>
             </section>
-            <section className="closing-band"><div className="container section-title"><div><h2>A little care. A lot of shine.</h2><p>Your next fresh start is one booking away.</p></div><a className="button primary" href="/book"><ArrowRight size={16}/> Find your time</a></div></section>
+            <section className="closing-band"><div className="container section-title"><div data-reveal="left" className="reveal-copy"><h2>A little care. A lot of shine.</h2><p>Your next fresh start is one booking away.</p></div><a data-reveal="right" className="button primary" href="/book"><ArrowRight size={16}/> Find your time</a></div></section>
         </main>
         <PublicFooter settings={settings}/>
     </>;
@@ -661,50 +681,56 @@ const themes = [
     ['system', 'System', 'Follow your device’s light or dark setting.'],
 ];
 
-function AccountSettings({ user, business, onUser, onBusiness }) {
-    const { settings } = business;
-    const [savingTheme, setSavingTheme] = useState(false);
-    const [themeError, setThemeError] = useState('');
-
-    async function changeTheme(theme) {
-        setSavingTheme(true);
-        setThemeError('');
-        try {
-            const result = await api('/profile/theme', 'PATCH', { theme });
-            onUser(current => current?.id === user.id ? { ...current, theme: result.theme } : current);
-        } catch (error) {
-            setThemeError(error.message);
-        } finally {
-            setSavingTheme(false);
-        }
+async function revealAppearance(option, updateAppearance) {
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !option.isConnected) {
+        updateAppearance();
+        return;
     }
 
-    return <div className="settings-grid">
-        <div className="stack">
-            <section className="panel">
-                <h2 id="appearance-heading">Appearance</h2>
-                <p className="muted">Your theme follows your account when you sign in.</p>
-                <div className="theme-options" role="group" aria-labelledby="appearance-heading">
-                    {themes.map(([value, label, description]) => <label className="theme-option" key={value}>
-                        <input type="radio" name="display-theme" value={value} checked={user.theme === value} disabled={savingTheme} onChange={() => changeTheme(value)}/>
-                        <span><strong>{label}</strong><small>{description}</small></span>
-                    </label>)}
-                </div>
-                <Message error={themeError}/>
-            </section>
-            {user.role === 'admin' && <section className="panel"><h2>Website settings</h2>
-                <Form label="Save website settings" submit={data => api('/business', 'PATCH', data)} onSuccess={onBusiness}>
-                    <Field label="Business name" name="name" defaultValue={settings.name}/>
-                    <Field label="Headline" name="tagline" defaultValue={settings.tagline}/>
-                    <Field label="Address" name="address" defaultValue={settings.address}/>
-                    <Field label="Phone" name="phone" type="tel" defaultValue={settings.phone}/>
-                    <Field label="Opening hour (0–23)" name="opens" type="number" min="0" max="23" defaultValue={settings.opens}/>
-                    <Field label="Closing hour (1–24)" name="closes" type="number" min="1" max="24" defaultValue={settings.closes}/>
-                    <Field label="Accent color" name="accent" type="color" defaultValue={settings.accent}/>
-                </Form>
-            </section>}
-        </div>
-        <div className="stack">
+    const { left, top, width, height } = option.getBoundingClientRect();
+    const x = left + width / 2;
+    const y = top + height / 2;
+    if (x < 0 || x > window.innerWidth || y < 0 || y > window.innerHeight) {
+        updateAppearance();
+        return;
+    }
+
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const { style } = document.documentElement;
+    style.setProperty('--theme-reveal-origin', `${x}px ${y}px`);
+    style.setProperty('--theme-reveal-radius', `${radius}px`);
+    try {
+        const transition = document.startViewTransition(() => flushSync(updateAppearance));
+        await transition.finished;
+    } finally {
+        style.removeProperty('--theme-reveal-origin');
+        style.removeProperty('--theme-reveal-radius');
+    }
+}
+
+function AccountSettings({ user, business, onUser, onBusiness, changeAppearance, appearancePending, appearanceError }) {
+    const { settings } = business;
+    const [colorDraft, setColorDraft] = useState(null);
+    const savedColor = (user.primary_color ?? settings.accent).toLowerCase();
+    const primaryColor = colorDraft ?? savedColor;
+
+    async function savePrimaryColor(color, option) {
+        if (await changeAppearance({ primary_color: color }, option)) setColorDraft(null);
+    }
+
+    return <div className="stack">
+        {user.role === 'admin' && <section className="panel"><h2>Website settings</h2>
+            <Form label="Save website settings" submit={data => api('/business', 'PATCH', data)} onSuccess={onBusiness}>
+                <Field label="Business name" name="name" defaultValue={settings.name}/>
+                <Field label="Headline" name="tagline" defaultValue={settings.tagline}/>
+                <Field label="Address" name="address" defaultValue={settings.address}/>
+                <Field label="Phone" name="phone" type="tel" defaultValue={settings.phone}/>
+                <Field label="Opening hour (0–23)" name="opens" type="number" min="0" max="23" defaultValue={settings.opens}/>
+                <Field label="Closing hour (1–24)" name="closes" type="number" min="1" max="24" defaultValue={settings.closes}/>
+                <Field label="Accent color" name="accent" type="color" defaultValue={settings.accent}/>
+            </Form>
+        </section>}
+        <div className="stack settings-account">
             <section className="panel"><h2>Edit profile</h2>
                 <Form label="Save profile" submit={data => api('/profile', 'PATCH', data)} onSuccess={({ user: profile }) => {
                     onUser(current => current?.id === profile.id ? { ...current, name: profile.name, email: profile.email } : current);
@@ -722,6 +748,29 @@ function AccountSettings({ user, business, onUser, onBusiness }) {
                 </Form>
             </section>
         </div>
+        <section className="panel">
+            <h2 id="appearance-heading">Appearance</h2>
+            <p className="muted">Your theme and primary color follow your account when you sign in.</p>
+            <div className="theme-options" role="group" aria-labelledby="appearance-heading">
+                {themes.map(([value, label, description]) => <label className="theme-option" key={value}>
+                    <input type="radio" name="display-theme" value={value} checked={user.theme === value} disabled={appearancePending}
+                        onChange={event => changeAppearance({ theme: value }, event.currentTarget.closest('label'))}/>
+                    <span><strong>{label}</strong><small>{description}</small></span>
+                </label>)}
+            </div>
+            <form className="primary-color-settings" onSubmit={event => {
+                event.preventDefault();
+                savePrimaryColor(primaryColor, event.nativeEvent.submitter ?? event.currentTarget);
+            }}>
+                <label>Primary color<input type="color" value={primaryColor} disabled={appearancePending} onInput={event => setColorDraft(event.currentTarget.value)}/></label>
+                <div className="actions">
+                    <button className="button primary" type="submit" disabled={appearancePending || primaryColor === savedColor}>Apply color</button>
+                    <button className="button outline" type="button" disabled={appearancePending || !user.primary_color}
+                        onClick={event => savePrimaryColor(null, event.currentTarget)}>Use website default</button>
+                </div>
+            </form>
+            <Message error={appearanceError}/>
+        </section>
     </div>;
 }
 
@@ -754,6 +803,8 @@ function Portal({ business, user, onUser, onBusiness }) {
     const [version, setVersion] = useState(0);
     const [notice, setNotice] = useState({});
     const [busy, setBusy] = useState(false);
+    const [appearancePending, setAppearancePending] = useState(false);
+    const [appearanceError, setAppearanceError] = useState('');
     const update = () => setVersion(value => value + 1);
     const navigation = [
         ['Operations', [
@@ -793,6 +844,26 @@ function Portal({ business, user, onUser, onBusiness }) {
         } finally {
             setBusy(false);
         }
+    }
+    async function changeAppearance(changes, option) {
+        if (appearancePending) return false;
+        setAppearancePending(true);
+        setAppearanceError('');
+        const previous = { theme: user.theme, primary_color: user.primary_color };
+        const apply = values => onUser(current => current?.id === user.id ? { ...current, ...values } : current);
+        const [animation, save] = await Promise.allSettled([
+            revealAppearance(option, () => apply(changes)),
+            api('/profile/theme', 'PATCH', changes),
+        ]);
+        setAppearancePending(false);
+
+        if (save.status === 'rejected') {
+            apply(previous);
+            setAppearanceError(save.reason.message);
+            return false;
+        }
+        if (animation.status === 'rejected') apply(save.value);
+        return true;
     }
     const title = tab === 'Overview' ? 'A fresh look at your day.' : tab === 'Reservations' && role === 'staff' ? 'A clear view of the day.' : tab;
     const descriptions = {
@@ -859,7 +930,7 @@ function Portal({ business, user, onUser, onBusiness }) {
                     {tab === 'Attendance' && <Attendance {...{ role, today, month, version, update }}/>}
                     {tab === 'Employees' && <Employees {...{ version, update }}/>}
                     {['Sales records', 'Transactions'].includes(tab) && <Sales key={tab} trend={tab === 'Sales records'} {...{ month, version, update }}/>}
-                    {tab === 'Settings' && <AccountSettings {...{ business, user, onUser, onBusiness }}/>}
+                    {tab === 'Settings' && <AccountSettings {...{ business, user, onUser, onBusiness, changeAppearance, appearancePending, appearanceError }}/>}
                 </div>
             </main>
         </div>
@@ -871,13 +942,17 @@ function App() {
     const [error, setError] = useState('');
     const [ready, setReady] = useState(false);
     const theme = user?.theme ?? 'light';
+    const primaryColor = user?.primary_color;
+    const accent = primaryColor ?? business?.settings.accent;
     useLayoutEffect(() => {
-        document.documentElement.dataset.theme = theme;
-    }, [theme]);
+        const root = document.documentElement;
+        root.dataset.theme = theme;
+        root.toggleAttribute('data-custom-primary', Boolean(primaryColor));
+        root.style.setProperty('--accent', accent ?? '');
+    }, [theme, primaryColor, accent]);
     async function refreshBusiness() {
         try {
             const result = await api('/business');
-            document.documentElement.style.setProperty('--accent', result.settings.accent);
             document.title = result.settings.name + ' · Car Wash';
             setBusiness(result);
         } catch (failure) {

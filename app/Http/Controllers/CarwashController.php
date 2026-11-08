@@ -17,7 +17,10 @@ class CarwashController extends Controller
 {
     private function account(?User $user): ?array
     {
-        return $user ? $user->only('id', 'name', 'email', 'role') + ['theme' => $user->theme ?? 'light'] : null;
+        return $user ? $user->only('id', 'name', 'email', 'role') + [
+            'theme' => $user->theme ?? 'light',
+            'primary_color' => $user->primary_color,
+        ] : null;
     }
 
     private function allow(Request $request, string ...$roles): void
@@ -392,10 +395,11 @@ class CarwashController extends Controller
 
     public function theme(Request $request)
     {
-        $data = $request->validate(['theme' => 'required|in:light,dark,comfort,system']);
-        $user = $request->user();
-        $user->theme = $data['theme'];
-        $user->save();
+        $data = $request->validate([
+            'theme' => [Rule::requiredIf($request->missing('primary_color')), 'in:light,dark,comfort,system'],
+            'primary_color' => ['nullable', 'regex:/\A#[0-9a-fA-F]{6}\z/'],
+        ]);
+        $request->user()->forceFill($data)->save();
 
         return $data;
     }
