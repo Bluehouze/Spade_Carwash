@@ -1,0 +1,152 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class CarwashTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function account(string $role): User
+    {
+        return User::factory()->create(['role' => $role]);
+    }
+
+    public function test_bookings_control_live_availability_and_respect_ownership(): void
+    {
+        $date = now()->addDay()->toDateString();
+        $booking = ['date' => $date, 'slot' => '08:00', 'service' => 'Express Wash', 'vehicle' => 'ABC 123'];
+        $customer = $this->account('customer');
+        $this->getJson('/api/slots?date='.$date)->assertOk()->assertJsonFragment(['08:00']);
+        $this->actingAs($customer)->postJson('/api/reservations', $booking)->assertCreated();
+        $id = $this->getJson('/api/reservations')->assertJsonCount(1)->json('0.id');
+        $this->getJson('/api/slots?date='.$date)->assertJsonMissing(['08:00']);
+
+        $this->actingAs($this->account('customer'))->getJson('/api/reservations')->assertJsonCount(0);
+        $this->postJson('/api/reservations', $booking)->assertUnprocessable();
+        $this->patchJson('/api/reservations/'.$id, ['status' => 'cancelled'])->assertNotFound();
+        $this->actingAs($this->account('staff'))->getJson('/api/reservations')->assertJsonPath('0.customer', $customer->name);
+        $this->patchJson('/api/reservations/'.$id, ['status' => 'completed'])->assertForbidden();
+
+        $this->actingAs($customer)->patchJson('/api/reservations/'.$id, ['status' => 'cancelled'])->assertOk();
+        $this->getJson('/api/slots?date='.$date)->assertJsonFragment(['08:00']);
+        $this->postJson('/api/reservations', $booking)->assertCreated();
+    }
+
+    public function test_staff_can_clock_once_and_admin_can_review_attendance_and_record_sales(): void
+    {
+        $admin = $this->account('admin');
+        $this->actingAs($admin)->postJson('/api/employees', [
+            'name' => 'Wash attendant', 'email' => 'staff@example.com', 'password' => 'temporary-password',
+        ])->assertOk();
+        $staff = User::where('email', 'staff@example.com')->firstOrFail();
+        $this->assertSame('staff', $staff->role);
+        $this->actingAs($staff)->postJson('/api/attendance', ['action' => 'in'])->assertOk();
+        $this->postJson('/api/attendance', ['action' => 'in'])->assertConflict();
+        $this->postJson('/api/attendance', ['action' => 'out'])->assertOk();
+        $this->postJson('/api/attendance', ['action' => 'out'])->assertConflict();
+        $this->getJson('/api/sales')->assertForbidden();
+
+        $this->actingAs($admin)->getJson('/api/attendance')->assertJsonPath('0.name', $staff->name);
+        $this->postJson('/api/sales', ['description' => 'Walk-in wash', 'amount' => 180, 'method' => 'Cash'])->assertOk();
+        $result = $this->getJson('/api/sales')->assertOk()->assertJsonPath('transactions.0.method', 'Cash');
+        $this->assertEquals(180, $result->json('total'));
+    }
+
+    public function test_service_visibility_and_price_apply_to_new_bookings_only(): void
+    {
+        $admin = $this->account('admin');
+        $customer = $this->account('customer');
+        $service = ['name' => 'Quick Rinse', 'description' => 'An exterior rinse.', 'price' => '120.50', 'is_visible' => '1'];
+
+        $this->actingAs($this->account('staff'))->postJson('/api/services', $service)->assertForbidden();
+        $this->actingAs($admin)->postJson('/api/services', $service)->assertCreated();
+        $id = $this->getJson('/api/business')->assertJsonCount(6, 'services')->json('services.5.id');
+
+        $booking = [
+            'date' => now()->addDay()->toDateString(), 'slot' => '08:00', 'vehicle' => 'ABC 123',
+            'service_id' => $id, 'service_price' => '120.50',
+        ];
+        $this->actingAs($customer)->postJson('/api/reservations', $booking)->assertCreated();
+        $this->assertDatabaseHas('reservations', ['service' => 'Quick Rinse', 'service_price' => 120.50]);
+
+        $this->actingAs($admin)->patchJson('/api/services/'.$id, array_replace($service, ['price' => '150.00']))->assertOk();
+        $booking['slot'] = '09:00';
+        $this->actingAs($customer)->postJson('/api/reservations', $booking)->assertUnprocessable()->assertJsonValidationErrors('service');
+
+        $this->actingAs($admin)->patchJson('/api/services/'.$id, array_replace($service, [
+            'name' => 'Express Rinse', 'is_visible' => '0',
+        ]))->assertOk();
+        $this->getJson('/api/business')->assertJsonCount(5, 'services')->assertJsonMissing(['name' => 'Express Rinse']);
+        $this->actingAs($customer)->postJson('/api/reservations', $booking)->assertUnprocessable()->assertJsonValidationErrors('service');
+        $this->getJson('/api/reservations')->assertJsonPath('0.service', 'Quick Rinse');
+        $this->assertDatabaseHas('reservations', ['service' => 'Quick Rinse', 'service_price' => 120.50]);
+    }
+
+    public function test_booking_one_wash_with_add_ons_and_scanning_an_arrival(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(7));
+        $customer = $this->account('customer');
+        $staff = $this->account('staff');
+        $admin = $this->account('admin');
+        $services = collect($this->getJson('/api/business')->json('services'));
+        $washes = $services->where('kind', 'wash')->pluck('id')->all();
+        $extras = $services->where('kind', 'addon')->pluck('id')->all();
+        $booking = [
+            'date' => now()->toDateString(), 'slot' => '09:00', 'vehicle' => 'ABC 123',
+            'service_ids' => [$washes[0], ...$extras], 'service_price' => '530.00',
+        ];
+        $this->actingAs($customer)->postJson('/api/reservations', array_replace($booking, [
+            'service_ids' => [$washes[0], $washes[0]],
+        ]))->assertUnprocessable()->assertJsonValidationErrors('service_ids.1');
+        $this->postJson('/api/reservations', array_replace($booking, ['service_ids' => $washes]))
+            ->assertUnprocessable()->assertJsonValidationErrors('service');
+        $this->postJson('/api/reservations', array_replace($booking, ['service_ids' => $extras]))
+            ->assertUnprocessable()->assertJsonValidationErrors('service');
+        $reservation = $this->postJson('/api/reservations', $booking)->assertCreated()->json('reservation');
+        $code = ['code' => 'SPADE:'.$reservation['check_in_token']];
+        $this->assertDatabaseHas('reservations', ['id' => $reservation['id'], 'service_price' => 530]);
+        $this->getJson('/api/reservations')->assertJsonPath('0.service_items.1.name', 'Hand Wax')
+            ->assertJsonPath('0.check_in_token', $reservation['check_in_token']);
+        $this->postJson('/api/reservations/check-in', $code)->assertForbidden();
+
+        $this->actingAs($staff)->getJson('/api/reservations')->assertJsonMissingPath('0.check_in_token');
+        $this->postJson('/api/reservations/check-in', ['code' => 'SPADE:'.str_repeat('Z', 40)])->assertNotFound();
+        $this->postJson('/api/reservations/check-in', $code)->assertOk()->assertJsonPath('message', 'Customer checked in.');
+        $arrival = $this->getJson('/api/reservations')->assertJsonPath('0.checked_in_by', $staff->id)->json('0.checked_in_at');
+        $this->assertNotNull($arrival);
+        $this->travel(5)->minutes();
+        $this->actingAs($admin)->postJson('/api/reservations/check-in', $code)->assertOk()
+            ->assertJsonPath('message', 'Customer is already checked in.');
+        $this->getJson('/api/reservations')->assertJsonPath('0.checked_in_at', $arrival)
+            ->assertJsonPath('0.checked_in_by', $staff->id);
+        $this->actingAs($customer)->patchJson('/api/reservations/'.$reservation['id'], ['status' => 'cancelled'])->assertForbidden();
+
+        $future = $this->postJson('/api/reservations', array_replace($booking, [
+            'date' => now()->addDay()->toDateString(),
+        ]))->assertCreated()->json('reservation');
+        $this->actingAs($admin)->postJson('/api/reservations/check-in', ['code' => 'SPADE:'.$future['check_in_token']])->assertConflict();
+    }
+
+    public function test_registration_ignores_supplied_role_and_password_reset_allows_login(): void
+    {
+        Notification::fake();
+        $this->postJson('/api/register', [
+            'name' => 'Customer', 'email' => 'CUSTOMER@example.com', 'password' => 'original-password', 'role' => 'admin',
+        ])->assertOk()->assertJsonPath('user.role', 'customer');
+        $this->postJson('/api/logout')->assertOk();
+        $this->postJson('/api/forgot-password', ['email' => 'customer@example.com'])->assertOk();
+        $user = User::where('email', 'customer@example.com')->firstOrFail();
+        $token = Notification::sent($user, ResetPassword::class)->sole()->token;
+        $this->postJson('/api/reset-password', [
+            'token' => $token, 'email' => $user->email, 'password' => 'updated-password', 'password_confirmation' => 'updated-password',
+        ])->assertOk();
+        $this->postJson('/api/login', ['email' => $user->email, 'password' => 'updated-password'])
+            ->assertOk()->assertJsonPath('user.role', 'customer');
+    }
+}
