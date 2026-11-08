@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownRight, ArrowRight, CalendarDays, CarFront, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Diamond, Droplets, Gauge, LayoutDashboard, LogOut, MapPin, QrCode, ReceiptText, Settings, Sparkles, Users } from 'lucide-react';
 import './carwash.css';
@@ -371,11 +371,11 @@ function BookingQr({ token }) {
     }, [code]);
 
     return <div className="booking-qr">
-        <p className="muted">Show this QR code to staff when you arrive.</p>
+        <p className="muted">Show this QR code to staff when you arrive. It works throughout your reservation date, even if you’re early or late.</p>
         {image ? <><img src={image} width="180" height="180" alt="Reservation check-in QR code"/>
             <a className="button outline" href={image} download="spade-check-in.png">Download QR code</a></> : !error && <p role="status">Preparing your QR code…</p>}
         <Message error={error}/>
-        <details><summary>Show manual check-in code</summary><code>{code}</code></details>
+        <div className="manual-check-in"><strong>Manual check-in code</strong><code>{code}</code></div>
     </div>;
 }
 
@@ -467,7 +467,7 @@ function CheckIn({ onSuccess }) {
 
     return <section className="panel check-in-panel">
         <h2>Scan a booking QR code</h2>
-        <p className="muted">Check in a customer on their reservation date. Their calendar entry updates automatically.</p>
+        <p className="muted">Scan anytime on the reservation date to record the customer’s actual arrival time.</p>
         <div className="actions">{cameraOn
             ? <button className="button outline" onClick={stopCamera}>Stop camera</button>
             : <button className="button primary" onClick={startCamera} disabled={busy}><QrCode size={17}/> Start camera</button>}</div>
@@ -516,9 +516,13 @@ function DataTable({ headings, rows, empty }) {
     </table></div>;
 }
 
-function ReservationStatus({ row }) {
-    const status = row.status === 'confirmed' && row.checked_in_at ? 'checked in' : row.status;
-    return <span className={'badge ' + (status === 'checked in' ? 'checked-in' : status)}>{status}</span>;
+function ReservationStatus({ row, showArrival = false }) {
+    let status = row.status;
+    if (status === 'confirmed') {
+        if (row.checked_in_at) status = 'checked-in';
+        else if (showArrival) status = 'pending';
+    }
+    return <span className={'badge ' + status}>{status === 'checked-in' ? 'Checked in' : status}</span>;
 }
 
 function Reservations({ month, today, arrivalDate, role, version, update, onAction, move }) {
@@ -533,10 +537,10 @@ function Reservations({ month, today, arrivalDate, role, version, update, onActi
         </section>
         <section className="panel"><p className="eyebrow"><span/> DAILY SCHEDULE</p><h2>{dateLabel(date)}</h2>
             {state.loading ? <p>Loading reservations…</p> : day.length ? <div className="reservation-list">{day.map(row => <article key={row.id}>
-                <div className="section-title"><strong>{time(row.slot)}</strong><ReservationStatus row={row}/></div>
+                <div className="section-title"><strong>{time(row.slot)}</strong><ReservationStatus row={row} showArrival={role !== 'customer'}/></div>
                 <h3>{serviceNames(row)}</h3><p>{role === 'customer' ? row.vehicle : row.customer + ' · ' + row.vehicle}</p>
                 {row.checked_in_at && <p className="muted">Arrived at {time(row.checked_in_at.slice(11, 16))}</p>}
-                {row.check_in_token && date >= today && <details><summary>Show check-in QR code</summary><BookingQr token={row.check_in_token}/></details>}
+                {row.check_in_token && date >= today && <details><summary>Show QR and check-in code</summary><BookingQr token={row.check_in_token}/></details>}
                 {row.status === 'confirmed' && (role === 'admin' || (role === 'customer' && date >= today && !row.checked_in_at)) && <div className="actions">
                     {role === 'admin' && <button className="button outline" onClick={() => onAction(async () => { const result = await api('/reservations/' + row.id, 'PATCH', { status: 'completed' }); update(); return result; })}>Mark complete</button>}
                     <button className="button outline" onClick={() => onAction(async () => { const result = await api('/reservations/' + row.id, 'PATCH', { status: 'cancelled' }); update(); return result; })}>Cancel booking</button>
@@ -650,34 +654,74 @@ function Sales({ month, version, update, trend }) {
     </section></div>;
 }
 
+const themes = [
+    ['light', 'Light', 'Bright backgrounds and clear contrast.'],
+    ['dark', 'Dark', 'Deep navy backgrounds with lighter text.'],
+    ['comfort', 'Eye Comfort', 'Warm, softer colors and less glare.'],
+    ['system', 'System', 'Follow your device’s light or dark setting.'],
+];
+
 function AccountSettings({ user, business, onUser, onBusiness }) {
     const { settings } = business;
+    const [savingTheme, setSavingTheme] = useState(false);
+    const [themeError, setThemeError] = useState('');
+
+    async function changeTheme(theme) {
+        setSavingTheme(true);
+        setThemeError('');
+        try {
+            const result = await api('/profile/theme', 'PATCH', { theme });
+            onUser(current => current?.id === user.id ? { ...current, theme: result.theme } : current);
+        } catch (error) {
+            setThemeError(error.message);
+        } finally {
+            setSavingTheme(false);
+        }
+    }
+
     return <div className="settings-grid">
-        {user.role === 'admin' && <section className="panel"><h2>Website settings</h2>
-            <Form label="Save website settings" submit={data => api('/business', 'PATCH', data)} onSuccess={onBusiness}>
-                <Field label="Business name" name="name" defaultValue={settings.name}/>
-                <Field label="Headline" name="tagline" defaultValue={settings.tagline}/>
-                <Field label="Address" name="address" defaultValue={settings.address}/>
-                <Field label="Phone" name="phone" type="tel" defaultValue={settings.phone}/>
-                <div className="field-row"><Field label="Opening hour (0–23)" name="opens" type="number" min="0" max="23" defaultValue={settings.opens}/>
-                    <Field label="Closing hour (1–24)" name="closes" type="number" min="1" max="24" defaultValue={settings.closes}/></div>
-                <Field label="Accent color" name="accent" type="color" defaultValue={settings.accent}/>
-            </Form>
-        </section>}
-        <section className="panel"><h2>Edit profile</h2>
-            <Form label="Save profile" submit={data => api('/profile', 'PATCH', data)} onSuccess={result => onUser(result.user)}>
-                <Field label="Name" name="name" defaultValue={user.name} autoComplete="name"/>
-                <Field label="Email address" name="email" type="email" defaultValue={user.email} autoComplete="email"/>
-                <Field label="Current password" name="current_password" type="password" autoComplete="current-password"/>
-            </Form>
-        </section>
-        <section className="panel"><h2>Change password</h2>
-            <Form label="Update password" submit={data => api('/password', 'PUT', data)} onSuccess={(_, form) => form.reset()}>
-                <Field label="Current password" name="current_password" type="password" autoComplete="current-password"/>
-                <Field label="New password" name="password" type="password" minLength="12" autoComplete="new-password"/>
-                <Field label="Confirm new password" name="password_confirmation" type="password" minLength="12" autoComplete="new-password"/>
-            </Form>
-        </section>
+        <div className="stack">
+            <section className="panel">
+                <h2 id="appearance-heading">Appearance</h2>
+                <p className="muted">Your theme follows your account when you sign in.</p>
+                <div className="theme-options" role="group" aria-labelledby="appearance-heading">
+                    {themes.map(([value, label, description]) => <label className="theme-option" key={value}>
+                        <input type="radio" name="display-theme" value={value} checked={user.theme === value} disabled={savingTheme} onChange={() => changeTheme(value)}/>
+                        <span><strong>{label}</strong><small>{description}</small></span>
+                    </label>)}
+                </div>
+                <Message error={themeError}/>
+            </section>
+            {user.role === 'admin' && <section className="panel"><h2>Website settings</h2>
+                <Form label="Save website settings" submit={data => api('/business', 'PATCH', data)} onSuccess={onBusiness}>
+                    <Field label="Business name" name="name" defaultValue={settings.name}/>
+                    <Field label="Headline" name="tagline" defaultValue={settings.tagline}/>
+                    <Field label="Address" name="address" defaultValue={settings.address}/>
+                    <Field label="Phone" name="phone" type="tel" defaultValue={settings.phone}/>
+                    <Field label="Opening hour (0–23)" name="opens" type="number" min="0" max="23" defaultValue={settings.opens}/>
+                    <Field label="Closing hour (1–24)" name="closes" type="number" min="1" max="24" defaultValue={settings.closes}/>
+                    <Field label="Accent color" name="accent" type="color" defaultValue={settings.accent}/>
+                </Form>
+            </section>}
+        </div>
+        <div className="stack">
+            <section className="panel"><h2>Edit profile</h2>
+                <Form label="Save profile" submit={data => api('/profile', 'PATCH', data)} onSuccess={({ user: profile }) => {
+                    onUser(current => current?.id === profile.id ? { ...current, name: profile.name, email: profile.email } : current);
+                }}>
+                    <Field label="Name" name="name" defaultValue={user.name} autoComplete="name"/>
+                    <Field label="Email address" name="email" type="email" defaultValue={user.email} autoComplete="email"/>
+                    <Field label="Current password" name="current_password" type="password" autoComplete="current-password"/>
+                </Form>
+            </section>
+            <section className="panel"><h2>Change password</h2>
+                <Form label="Update password" submit={data => api('/password', 'PUT', data)} onSuccess={(_, form) => form.reset()}>
+                    <Field label="Current password" name="current_password" type="password" autoComplete="current-password"/>
+                    <Field label="New password" name="password" type="password" minLength="12" autoComplete="new-password"/>
+                    <Field label="Confirm new password" name="password_confirmation" type="password" minLength="12" autoComplete="new-password"/>
+                </Form>
+            </section>
+        </div>
     </div>;
 }
 
@@ -789,7 +833,7 @@ function Portal({ business, user, onUser, onBusiness }) {
                         <Message error={overviewSales.error || overviewBookings.error}/>
                         <div className="metric-grid">
                             <Metric icon={Gauge} label="Monthly sales" value={overviewSales.data ? money(overviewSales.data.total) : '…'}/>
-                            <Metric icon={CalendarDays} label="Confirmed today" value={overviewBookings.data ? todayRows.filter(row => row.status === 'confirmed').length : '…'}/>
+                            <Metric icon={CalendarDays} label="Pending arrivals today" value={overviewBookings.data ? todayRows.filter(row => row.status === 'confirmed' && !row.checked_in_at).length : '…'}/>
                             <Metric icon={ReceiptText} label="Monthly transactions" value={overviewSales.data?.transactions.length ?? '…'}/>
                         </div>
                         <div className="portal-grid">
@@ -801,7 +845,7 @@ function Portal({ business, user, onUser, onBusiness }) {
                         </div>
                         <section className="panel"><h2>Today’s reservations</h2><DataTable headings={['Time', 'Customer', 'Service', 'Vehicle', 'Status']}
                             empty={overviewBookings.loading ? 'Loading reservations…' : 'No reservations for today.'}
-                            rows={todayRows.map(row => ({ id: row.id, cells: [time(row.slot), row.customer, serviceNames(row), row.vehicle, <ReservationStatus row={row}/>] }))}/></section>
+                            rows={todayRows.map(row => ({ id: row.id, cells: [time(row.slot), row.customer, serviceNames(row), row.vehicle, <ReservationStatus row={row} showArrival/>] }))}/></section>
                     </>}
                     {tab === 'Reservations' && <Reservations {...{ month, today, arrivalDate, role, version, update, onAction, move }}/>}
                     {tab === 'Check in' && <CheckIn onSuccess={result => {
@@ -826,6 +870,10 @@ function App() {
     const [business, setBusiness] = useState(null);
     const [error, setError] = useState('');
     const [ready, setReady] = useState(false);
+    const theme = user?.theme ?? 'light';
+    useLayoutEffect(() => {
+        document.documentElement.dataset.theme = theme;
+    }, [theme]);
     async function refreshBusiness() {
         try {
             const result = await api('/business');

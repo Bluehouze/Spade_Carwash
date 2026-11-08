@@ -130,7 +130,35 @@ class CarwashTest extends TestCase
         $future = $this->postJson('/api/reservations', array_replace($booking, [
             'date' => now()->addDay()->toDateString(),
         ]))->assertCreated()->json('reservation');
-        $this->actingAs($admin)->postJson('/api/reservations/check-in', ['code' => 'SPADE:'.$future['check_in_token']])->assertConflict();
+        $this->actingAs($admin)->postJson('/api/reservations/check-in', ['code' => 'SPADE:'.$future['check_in_token']])
+            ->assertConflict()->assertJsonPath('message', 'This booking is for '.now()->addDay()->format('F j, Y').'. Check-in is available anytime on that date.');
+
+        $late = $this->actingAs($customer)->postJson('/api/reservations', array_replace($booking, [
+            'slot' => '10:00',
+        ]))->assertCreated()->json('reservation');
+        $this->travelTo(now()->startOfDay()->addHours(19));
+        $this->getJson('/api/reservations?month='.now()->format('Y-m'))
+            ->assertJsonPath('1.check_in_token', $late['check_in_token']);
+        $this->actingAs($admin)->postJson('/api/reservations/check-in', ['code' => 'SPADE:'.$late['check_in_token']])
+            ->assertOk()->assertJsonPath('message', 'Customer checked in.');
+        $this->assertDatabaseHas('reservations', [
+            'id' => $late['id'], 'checked_in_at' => now()->toDateTimeString(),
+        ]);
+    }
+
+    public function test_theme_defaults_to_light_and_is_saved_per_account(): void
+    {
+        $admin = $this->account('admin');
+        $staff = $this->account('staff');
+
+        $this->patchJson('/api/profile/theme', ['theme' => 'dark'])->assertUnauthorized();
+        $this->actingAs($admin)->getJson('/api/session')->assertJsonPath('user.theme', 'light');
+        $this->patchJson('/api/profile/theme', ['theme' => 'invalid'])->assertUnprocessable();
+        $this->patchJson('/api/profile/theme', ['theme' => 'dark'])->assertOk()->assertJsonPath('theme', 'dark');
+        $this->actingAs($staff)->getJson('/api/session')->assertJsonPath('user.theme', 'light');
+        $this->patchJson('/api/profile/theme', ['theme' => 'comfort'])->assertOk();
+        $this->actingAs($admin->fresh())->getJson('/api/session')->assertJsonPath('user.theme', 'dark');
+        $this->actingAs($staff->fresh())->getJson('/api/session')->assertJsonPath('user.theme', 'comfort');
     }
 
     public function test_registration_ignores_supplied_role_and_password_reset_allows_login(): void

@@ -17,7 +17,7 @@ class CarwashController extends Controller
 {
     private function account(?User $user): ?array
     {
-        return $user?->only('id', 'name', 'email', 'role');
+        return $user ? $user->only('id', 'name', 'email', 'role') + ['theme' => $user->theme ?? 'light'] : null;
     }
 
     private function allow(Request $request, string ...$roles): void
@@ -227,7 +227,10 @@ class CarwashController extends Controller
             $row = DB::table('reservations')->where('check_in_token', substr($token, 6))->lockForUpdate()->first();
             abort_unless($row, 404, 'No reservation matches this check-in code.');
             abort_if($row->status === 'cancelled', 409, 'This reservation was cancelled.');
-            abort_unless($row->date === now()->toDateString(), 409, 'Check-in is available on the reservation date.');
+            if ($row->date !== now()->toDateString()) {
+                $reservationDate = CarbonImmutable::parse($row->date)->format('F j, Y');
+                abort(409, "This booking is for {$reservationDate}. Check-in is available anytime on that date.");
+            }
 
             if ($row->checked_in_at) {
                 return ['message' => 'Customer is already checked in.', 'date' => $row->date];
@@ -385,6 +388,16 @@ class CarwashController extends Controller
         ]);
         $user->update(collect($data)->only('name', 'email')->all());
         return $this->session($request) + ['message' => 'Profile updated.'];
+    }
+
+    public function theme(Request $request)
+    {
+        $data = $request->validate(['theme' => 'required|in:light,dark,comfort,system']);
+        $user = $request->user();
+        $user->theme = $data['theme'];
+        $user->save();
+
+        return $data;
     }
 
     public function password(Request $request)

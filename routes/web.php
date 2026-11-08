@@ -32,6 +32,7 @@ Route::prefix('api')->group(function () {
         Route::post('/sales', [Carwash::class, 'recordSale']);
         Route::patch('/business', [Carwash::class, 'updateBusiness']);
         Route::patch('/profile', [Carwash::class, 'profile']);
+        Route::patch('/profile/theme', [Carwash::class, 'theme']);
         Route::put('/password', [Carwash::class, 'password']);
     });
 });
