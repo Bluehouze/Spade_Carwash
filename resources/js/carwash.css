@@ -70,13 +70,26 @@ svg { flex-shrink: 0; }
 img { display: block; max-width: 100%; }
 .container { width: min(1220px, calc(100% - 72px)); margin-inline: auto; }
 .site-header, footer { background: var(--surface); border-bottom: 1px solid var(--line); }
-.site-header { background: linear-gradient(100deg, var(--mist), var(--surface)); }
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--surface) 74%, transparent);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
 footer { border-top: 1px solid var(--line); border-bottom: 0; }
 .navigation, .section-title, .workspace-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
 .navigation { min-height: 77px; padding-block: 11px; }
+.site-header .navigation { min-height: 52px; padding-block: 6px; gap: 16px; }
+.site-header .brand { width: 112px; }
 .navigation nav, .actions, .hero-notes, .text-link { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-.navigation nav { gap: clamp(12px, 2.4vw, 32px); color: var(--muted); font-size: .87rem; font-weight: 600; }
-.navigation a:hover, .text-link:hover { color: var(--accent-dark); }
+.navigation nav { gap: clamp(16px, 2.6vw, 34px); color: color-mix(in srgb, var(--ink) 76%, transparent); font-size: .81rem; font-weight: 500; letter-spacing: -.01em; }
+.navigation nav a, .site-header .text-link { transition: color 180ms ease; }
+.navigation a:hover, .text-link:hover { color: var(--ink); }
+.site-header .text-link { color: color-mix(in srgb, var(--ink) 82%, transparent); font-size: .81rem; font-weight: 500; }
+.site-header .button.primary { min-height: 30px; padding: 5px 14px; border-radius: 999px; font-size: .78rem; font-weight: 600; box-shadow: none; }
 .navigation a.primary:hover { color: white; }
 .brand { display: block; flex-shrink: 0; width: 148px; }
 .brand img { width: 100%; height: auto; }
@@ -111,7 +124,7 @@ footer { border-top: 1px solid var(--line); border-bottom: 0; }
 .benefit-band { background: var(--mist); border-bottom: 1px solid var(--line); }
 .benefits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding-block: 20px; color: var(--muted); font-size: .84rem; }
 .benefits svg { width: 18px; }
-.section { padding-block: clamp(34px, 5vw, 66px); scroll-margin-top: 12px; }
+.section { padding-block: clamp(34px, 5vw, 66px); scroll-margin-top: 64px; }
 .section h2, .steps h2 { margin-block: 8px 13px; }
 .service-heading { align-items: end; margin-bottom: 14px; }
 .service-heading > p { margin-bottom: 13px; }
@@ -318,7 +331,26 @@ input[type=color] { width: 65px; padding: 4px; }
 .sidebar button:hover, .sidebar-bottom a:hover { background: var(--tint); color: var(--blue); }
 .sidebar [aria-current], .sidebar [aria-current]:hover { background: var(--accent-tint); color: var(--accent-dark); border-color: color-mix(in srgb, var(--accent) 26%, var(--line)); }
 .workspace-content, .workspace-main { min-width: 0; }
-.workspace-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 56px; padding: 9px clamp(12px, 2vw, 24px); color: var(--muted); font-size: .86rem; border-radius: 16px; }
+.workspace-bar {
+    position: sticky;
+    top: 16px;
+    z-index: 40;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-height: 48px;
+    padding: 6px clamp(14px, 2vw, 22px);
+    color: var(--muted);
+    font-size: .82rem;
+    font-weight: 500;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 74%, transparent);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
 .workspace-bar strong { color: var(--ink); }
 .user-dot { display: inline-grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--accent-dark); background: var(--accent-tint); font-weight: 750; }
 .workspace-main { padding-block: 16px; }
