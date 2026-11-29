@@ -5,6 +5,9 @@ import { Message } from '../shared/components';
 import { dateLabel, map, money, offsetDate, time } from '../shared/format';
 import { DayStrip, PublicFooter, PublicHeader } from './PublicLayout';
 
+const SPADE_MAP_LINK = 'https://maps.app.goo.gl/oJMY8Sbn1n7tCzoh8';
+const SPADE_MAP_EMBED = 'https://maps.google.com/maps?q=Spade+Carwash&ll=15.9065604,120.6385235&z=17&ie=UTF8&iwloc=B&output=embed';
+
 function HeroPhoto({ business }) {
     const state = useData('/slots?date=' + business.today);
     const next = state.data?.slots[0];
@@ -68,7 +71,7 @@ function Availability({ business }) {
     </section>;
 }
 
-export function Landing({ business, user }) {
+export function Landing({ business, user, onOpenRating, ratingAvg = '5.0' }) {
     const { settings, services } = business;
     const washes = services.filter(item => item.kind === 'wash');
     const extras = services.filter(item => item.kind === 'addon');
@@ -111,7 +114,9 @@ export function Landing({ business, user }) {
                         <a href="#services" className="button outline">View wash menu</a>
                     </div>
                     <div className="hero-proof">
-                        <span><Star size={14} fill="currentColor"/> 4.9 rated locally</span>
+                        <button type="button" className="hero-rating-trigger" onClick={onOpenRating}>
+                            <Star size={14} fill="currentColor"/> {ratingAvg} rated · Rate our service
+                        </button>
                         <span><Check size={14}/> Pay at the bay</span>
                         <span><QrCode size={14}/> Instant QR check-in</span>
                     </div>
@@ -181,35 +186,32 @@ export function Landing({ business, user }) {
 
             <Availability business={business}/>
 
-            <section id="location" className="container section visit-section">
-                <div className="visit">
-                    <img data-reveal="left" src="/tideway-detail.jpg" alt="A wash attendant drying a silver car by hand" loading="lazy"/>
-                    <div data-reveal="right" className="reveal-copy">
-                        <p className="section-kicker">04 / Visit the bay</p>
-                        <h2>Pull straight in. Leave spotless.</h2>
-                        <p className="muted">Easy driveway access, shaded waiting area, and attendants who treat daily drivers like weekend cars.</p>
-                        <div className="visit-details">
-                            <div><h3>Address</h3><p>{settings.address}</p><a href={'tel:' + settings.phone.replace(/[^+\d]/g, '')}>{settings.phone}</a></div>
-                            <div><h3>Hours</h3><p>Open daily<br/>{time(settings.opens + ':00')} – {time(settings.closes + ':00')}</p></div>
-                        </div>
-                        <div className="actions">
-                            <a className="button outline" href={map(settings.address)} target="_blank" rel="noreferrer"><MapPin size={16}/> Get directions</a>
-                            <a className="button primary" href="/book">Book a bay</a>
-                        </div>
-                    </div>
-                </div>
-                <div className="visit-map panel" data-reveal="right">
-                    <div className="section-title visit-map-bar">
-                        <span className="muted"><MapPin size={15}/> {settings.address}</span>
-                        <a className="text-link" href={map(settings.address)} target="_blank" rel="noreferrer">Open in Google Maps <ArrowRight size={14}/></a>
-                    </div>
+            <section id="location" className="container section visit">
+                <div className="visit-map panel" data-reveal="left">
                     <iframe
                         title={settings.name + ' location on Google Maps'}
-                        src={'https://maps.google.com/maps?q=' + encodeURIComponent(settings.address) + '&z=15&ie=UTF8&iwloc=&output=embed'}
+                        src={SPADE_MAP_EMBED}
                         loading="lazy"
                         allowFullScreen
                         referrerPolicy="no-referrer-when-downgrade"
                     />
+                    <div className="section-title visit-map-bar">
+                        <span className="muted"><MapPin size={15}/> Spade Carwash</span>
+                        <a className="text-link" href={SPADE_MAP_LINK} target="_blank" rel="noreferrer">Open in Google Maps <ArrowRight size={14}/></a>
+                    </div>
+                </div>
+                <div data-reveal="right" className="reveal-copy">
+                    <p className="section-kicker">04 / Visit the bay</p>
+                    <h2>Pull straight in. Leave spotless.</h2>
+                    <p className="muted">Easy driveway access, shaded waiting area, and attendants who treat daily drivers like weekend cars.</p>
+                    <div className="visit-details">
+                        <div><h3>Address</h3><p>{settings.address}</p><a href={'tel:' + settings.phone.replace(/[^+\d]/g, '')}>{settings.phone}</a></div>
+                        <div><h3>Hours</h3><p>Open daily<br/>{time(settings.opens + ':00')} – {time(settings.closes + ':00')}</p></div>
+                    </div>
+                    <div className="actions">
+                        <a className="button outline" href={SPADE_MAP_LINK} target="_blank" rel="noreferrer"><MapPin size={16}/> Get directions</a>
+                        <a className="button primary" href="/book">Book a bay</a>
+                    </div>
                 </div>
             </section>
 

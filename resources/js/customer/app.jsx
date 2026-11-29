@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Star } from 'lucide-react';
 import '../carwash.css';
 import { Message } from '../shared/components';
 import { AuthSkeleton, BookingSkeleton, LandingSkeleton, WorkspaceSkeleton } from '../shared/Skeleton';
@@ -9,10 +10,13 @@ import { BookingPage } from './BookingPage';
 import { CustomerAuthPage } from './CustomerAuthPage';
 import CustomerPortal from './CustomerPortal';
 import { Landing } from './Landing';
+import { loadReviews, RatingPopup } from './RatingPopup';
 import { TermsPage } from './TermsPage';
 
 function CustomerApp() {
     const { user, setUser, business, error, ready } = useAppBootstrap('Car Wash');
+    const [ratingOpen, setRatingOpen] = useState(false);
+    const [reviews, setReviews] = useState(loadReviews);
 
     if (error && !business) return <main className="container section"><h1>Spade Car Wash</h1><Message error={error}/></main>;
     if (error && !ready) return <main className="container section"><Message error={error}/></main>;
@@ -23,6 +27,7 @@ function CustomerApp() {
         return <LandingSkeleton/>;
     }
 
+    const ratingAvg = (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1);
     const customerUser = user?.role === 'customer' ? user : null;
     let page;
 
@@ -37,12 +42,18 @@ function CustomerApp() {
     } else if (location.pathname !== '/') {
         page = <CustomerAuthPage business={business} user={customerUser} onUser={setUser}/>;
     } else {
-        page = <Landing business={business} user={customerUser}/>;
+        page = <Landing business={business} user={customerUser} onOpenRating={() => setRatingOpen(true)} ratingAvg={ratingAvg}/>;
     }
 
     return <>
         {page}
-        <BookingAssistant business={business}/>
+        <div className="floating-tools">
+            <button type="button" className="rate-fab" onClick={() => setRatingOpen(true)} aria-label="Rate our service">
+                <Star size={16} fill="currentColor"/><span>Rate us · {ratingAvg}</span>
+            </button>
+            <BookingAssistant business={business}/>
+        </div>
+        <RatingPopup open={ratingOpen} onClose={() => setRatingOpen(false)} business={business} onSaved={setReviews}/>
     </>;
 }
 
