@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Brand } from '../shared/components';
-import { dateLabel, offsetDate } from '../shared/format';
+import { dateLabel, offsetDate, time } from '../shared/format';
 
 export function PublicHeader({ settings, user, booking = false }) {
     return <header className="site-header"><div className="container navigation">
@@ -14,7 +14,37 @@ export function PublicHeader({ settings, user, booking = false }) {
 }
 
 export function PublicFooter({ settings }) {
-    return <footer><div className="container navigation"><Brand name={settings.name}/><small>© {new Date().getFullYear()} {settings.name} Car Wash</small><a href="/book">Book a wash <ArrowRight size={15}/></a></div></footer>;
+    return <footer className="site-footer">
+        <div className="container footer-grid">
+            <div className="footer-brand">
+                <Brand name={settings.name}/>
+                <p className="muted">Hand-finished car care with live online bay scheduling and QR check-in. Pay in person when you arrive.</p>
+            </div>
+            <div className="footer-col">
+                <h3>Explore</h3>
+                <a href="/#services">Wash menu</a>
+                <a href="/#how-it-works">How it works</a>
+                <a href="/#booking">Live availability</a>
+                <a href="/#faq">Common questions</a>
+            </div>
+            <div className="footer-col">
+                <h3>Bookings</h3>
+                <a href="/book">Book a wash</a>
+                <a href="/portal">My reservations</a>
+                <a href="/login">Customer login</a>
+            </div>
+            <div className="footer-col">
+                <h3>Visit the bay</h3>
+                <p className="muted">{settings.address}</p>
+                <a href={'tel:' + settings.phone.replace(/[^+\d]/g, '')}>{settings.phone}</a>
+                <p className="muted">Daily, {time(settings.opens + ':00')} – {time(settings.closes + ':00')}</p>
+            </div>
+        </div>
+        <div className="container footer-bottom">
+            <small>© {new Date().getFullYear()} {settings.name} Car Wash. All rights reserved.</small>
+            <a href="/book" className="text-link">Reserve a bay <ArrowRight size={14}/></a>
+        </div>
+    </footer>;
 }
 
 export function DayStrip({ start, count, max, date, onSelect }) {
