@@ -6,7 +6,7 @@ import { dateLabel, map, money, offsetDate, time } from '../shared/format';
 import { DayStrip, PublicFooter, PublicHeader } from './PublicLayout';
 
 const SPADE_MAP_LINK = 'https://maps.app.goo.gl/oJMY8Sbn1n7tCzoh8';
-const SPADE_MAP_EMBED = 'https://maps.google.com/maps?q=Spade+Carwash&ll=15.9065604,120.6385235&z=17&ie=UTF8&iwloc=B&output=embed';
+const SPADE_MAP_EMBED = 'https://maps.google.com/maps?q=15.9065604,120.6385235&z=17&ie=UTF8&iwloc=&output=embed';
 
 function HeroPhoto({ business }) {
     const state = useData('/slots?date=' + business.today);
