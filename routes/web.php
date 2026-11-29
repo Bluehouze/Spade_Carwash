@@ -50,7 +50,7 @@ Route::prefix('api')->group(function () {
 });
 
 $siteView = fn (Request $request) => view(
-    (env('APP_SITE') ?: ($request->getPort() === 8001 ? 'admin' : 'customer')) === 'admin'
+    (config('app.site') ?: ($request->getPort() === 8001 ? 'admin' : 'customer')) === 'admin'
         ? 'admin'
         : 'customer'
 );
