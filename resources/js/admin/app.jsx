@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../carwash.css';
 import { Message } from '../shared/components';
+import { AuthSkeleton, WorkspaceSkeleton } from '../shared/Skeleton';
 import { useAppBootstrap } from '../shared/useAppBootstrap';
 import { AdminAuthPage } from './AdminAuthPage';
 import AdminPortal from './AdminPortal';
@@ -13,7 +14,12 @@ function AdminApp() {
 
     if (error && !business) return <main className="container section"><h1>Spade Car Wash · Admin &amp; Staff</h1><Message error={error}/></main>;
     if (error && !ready) return <main className="container section"><Message error={error}/></main>;
-    if (!ready || !business) return <p className="container section" role="status">Loading Admin &amp; Staff workspace…</p>;
+    if (!ready || !business) {
+        if (location.pathname.startsWith('/reset-password/') || location.pathname === '/login') {
+            return <AuthSkeleton/>;
+        }
+        return <WorkspaceSkeleton showMetrics/>;
+    }
 
     const teamUser = user && (user.role === 'admin' || user.role === 'staff') ? user : null;
 

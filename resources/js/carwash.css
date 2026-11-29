@@ -433,3 +433,47 @@ th { color: var(--muted); background: var(--mist); }
     .time-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hero-availability { inset: auto 14px 14px; padding: 6px; }
 }
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+.skeleton {
+    display: block;
+    border-radius: 10px;
+    background: linear-gradient(
+        100deg,
+        var(--tint) 20%,
+        color-mix(in srgb, var(--surface) 74%, var(--tint)) 50%,
+        var(--tint) 80%
+    );
+    background-size: 220% 100%;
+    animation: skeleton-shimmer 1.35s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .skeleton { animation: none; }
+}
+.sk-logo { width: 140px; height: 38px; border-radius: 10px; }
+.sk-nav { width: 68px; height: 14px; border-radius: 7px; }
+.sk-nav-item { width: 100%; height: 38px; border-radius: 10px; }
+.sk-avatar { width: 32px; height: 32px; border-radius: 50%; }
+.sk-pill { height: 28px; border-radius: 999px; }
+.sk-title { height: 42px; border-radius: 12px; }
+.sk-line { height: 14px; border-radius: 7px; }
+.sk-btn { width: 136px; height: 44px; border-radius: 12px; }
+.sk-icon { width: 39px; height: 39px; border-radius: 9px; }
+.sk-media { width: 100%; aspect-ratio: 1.5; border-radius: 15px; }
+.sk-input { width: 100%; height: 46px; border-radius: 10px; }
+.sk-day { width: 100%; height: 58px; border-radius: 10px; }
+.sk-cal-cell { width: 100%; min-height: clamp(39px, 5vw, 58px); border-radius: 7px; }
+.sk-box { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
