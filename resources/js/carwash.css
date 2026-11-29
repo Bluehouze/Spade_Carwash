@@ -376,6 +376,27 @@ input[type=color] { width: 65px; padding: 4px; }
 .time-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 9px; }
 .time-grid button, .time-grid a { display: grid; place-items: center; min-height: 35px; font-size: .83rem; text-align: center; }
 .time-grid a:hover, .time-grid button:hover { background: var(--tint); }
+.date-jump { display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.date-jump input[type=date] { width: auto; min-height: 36px; padding: 5px 10px; border-radius: 10px; font-size: .82rem; font-weight: 600; }
+.booking-date-row { margin-bottom: 6px; }
+.slot-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: .76rem; font-weight: 600; color: var(--muted); margin-block: 6px 8px; }
+.slot-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.slot-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.slot-legend .dot.available { background: #16a34a; }
+.slot-legend .dot.booked { background: #dc2626; }
+.slot-legend .dot.past { background: var(--line); }
+.time-grid-status { gap: 8px; }
+.slot-card { display: grid; place-items: center; gap: 2px; min-height: 54px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); text-align: center; transition: border-color 160ms ease, background 160ms ease, transform 160ms ease; }
+.slot-card strong { font-size: .86rem; font-weight: 680; line-height: 1.2; }
+.slot-card span { font-size: .7rem; font-weight: 680; letter-spacing: .02em; }
+.slot-card.is-available { border-color: color-mix(in srgb, #16a34a 34%, var(--line)); }
+.slot-card.is-available span { color: var(--positive-text); }
+.slot-card.is-available:hover { border-color: var(--accent-dark); background: var(--accent-tint); transform: translateY(-1px); }
+.slot-card.is-available[aria-pressed=true] { background: var(--action); border-color: var(--accent-dark); color: #ffffff; }
+.slot-card.is-available[aria-pressed=true] span { color: color-mix(in srgb, #ffffff 85%, transparent); }
+.slot-card.is-booked { background: var(--error-bg); border-color: color-mix(in srgb, var(--error-text) 25%, var(--line)); color: var(--error-text); opacity: .9; cursor: not-allowed; }
+.slot-card.is-booked strong { text-decoration: line-through; }
+.slot-card.is-past { background: var(--mist); border-color: var(--line); color: var(--muted); opacity: .6; cursor: not-allowed; }
 .date-nav, .booking-date { font-weight: 680; font-size: .83rem; }
 .booking-note { display: flex; align-items: flex-start; gap: 9px; }
 .booking-note p { color: var(--muted); font-size: .85rem; }

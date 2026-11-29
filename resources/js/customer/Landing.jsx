@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowRight, CalendarDays, Check, ChevronDown, Clock3, MapPin, QrCode, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { useData } from '../shared/api';
 import { Message } from '../shared/components';
-import { dateLabel, map, money, time } from '../shared/format';
+import { dateLabel, map, money, offsetDate, time } from '../shared/format';
 import { DayStrip, PublicFooter, PublicHeader } from './PublicLayout';
 
 const faqs = [
@@ -29,20 +29,47 @@ function HeroPhoto({ business }) {
 }
 
 function Availability({ business }) {
+    const max = offsetDate(business.today, 90);
     const [date, setDate] = useState(business.today);
-    const state = useData('/slots?date=' + date);
+    const state = useData('/slots?date=' + date + '&all=1');
+    const schedule = state.data?.schedule ?? [];
+    const openCount = state.data?.slots.length ?? 0;
     return <section id="booking" className="container section availability">
         <div data-reveal="left" className="reveal-copy">
             <p className="section-kicker">03 / Live bay schedule</p>
             <h2>Check open bays before you drive over.</h2>
-            <p className="muted">Slots update in real time as bookings come in. Pick a day and lock in an hour that fits your route.</p>
-            <a href="/book" className="button primary"><ArrowRight size={16}/> See full calendar</a>
+            <p className="muted">Pick any date to see which hours are open and which are already booked in real time.</p>
+            <a href={'/book?date=' + date} className="button primary"><ArrowRight size={16}/> Book for this date</a>
         </div>
         <div className="panel" data-reveal="right">
-            <div className="section-title"><h3>{dateLabel(date)}</h3><span className="badge confirmed">Open until {time(business.settings.closes + ':00')}</span></div>
-            <DayStrip start={business.today} count={5} date={date} onSelect={setDate}/>
-            <div className="time-grid">{state.data?.slots.slice(0, 4).map(slot => <a key={slot} href={'/book?date=' + date + '&slot=' + slot}>{time(slot)}</a>)}</div>
-            {state.loading ? <p className="muted">Loading availability…</p> : !state.error && !state.data?.slots.length ? <p className="muted">No open bays left on this date. Try the next day.</p> : <small className="muted">Shown in local bay time · No deposit required.</small>}
+            <div className="section-title">
+                <div>
+                    <h3>{dateLabel(date)}</h3>
+                    {!state.loading && !state.error && <small className="muted">{openCount ? `${openCount} ${openCount === 1 ? 'slot' : 'slots'} available` : 'Fully booked / closed for the day'}</small>}
+                </div>
+                <label className="date-jump">
+                    <span>Pick date</span>
+                    <input type="date" aria-label="Check specific date" min={business.today} max={max} value={date}
+                        onChange={event => event.target.value && setDate(event.target.value)}/>
+                </label>
+            </div>
+            <DayStrip start={business.today} count={5} max={max} date={date} onSelect={setDate}/>
+            <div className="slot-legend" aria-hidden="true">
+                <span><i className="dot available"/> Available</span>
+                <span><i className="dot booked"/> Booked</span>
+                <span><i className="dot past"/> Passed</span>
+            </div>
+            <div className="time-grid time-grid-status">
+                {schedule.map(item => item.available
+                    ? <a key={item.slot} className="slot-card is-available" href={'/book?date=' + date + '&slot=' + item.slot}>
+                        <strong>{time(item.slot)}</strong><span>Available</span>
+                    </a>
+                    : <span key={item.slot} className={'slot-card is-' + item.status} aria-disabled="true">
+                        <strong>{time(item.slot)}</strong><span>{item.status === 'booked' ? 'Booked' : 'Passed'}</span>
+                    </span>
+                )}
+            </div>
+            {state.loading ? <p className="muted">Loading availability…</p> : !state.error && !schedule.length ? <p className="muted">No times available. Choose another date.</p> : <small className="muted">Shown in local bay time · Open until {time(business.settings.closes + ':00')}.</small>}
             <Message error={state.error}/>
         </div>
     </section>;

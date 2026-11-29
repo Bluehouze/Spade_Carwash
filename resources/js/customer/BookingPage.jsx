@@ -28,14 +28,18 @@ export function BookingPage({ business, user }) {
     const total = selectedServices.reduce((cents, item) => cents + Math.round(Number(item.price) * 100), 0) / 100;
     const [confirmation, setConfirmation] = useState(null);
     const [version, refresh] = useState(0);
-    const state = useData(washes.length ? '/slots?date=' + date : null, version);
+    const state = useData(washes.length ? '/slots?date=' + date + '&all=1' : null, version);
+    const schedule = state.data?.schedule ?? [];
+    const openCount = state.data?.slots.length ?? 0;
     const selectedSlot = state.data?.slots.includes(slot) ? slot : '';
     const loginParams = new URLSearchParams({ next: 'booking', date, slot: selectedSlot });
     for (const id of serviceIds) loginParams.append('service', id);
     const login = '/login?' + loginParams;
     const canBook = user?.role === 'customer';
     function chooseDate(value) {
+        if (!value || value < today || value > max) return;
         setDate(value);
+        if (value < start || value >= offsetDate(start, 7)) setStart(value);
         setSlot('');
     }
     function pageDays(delta) {
@@ -84,12 +88,35 @@ export function BookingPage({ business, user }) {
                             </label>)}</div>
                         </fieldset>}
                     </section>
-                    <section className="panel"><div className="section-title"><h2>2. Find a time that suits you</h2><div className="actions date-nav"><button type="button" className="icon-button" aria-label="Previous week" onClick={() => pageDays(-1)} disabled={start <= today}><ChevronLeft size={17}/></button><span>{monthLabel(start.slice(0, 7))}</span><button type="button" className="icon-button" aria-label="Next week" onClick={() => pageDays(1)} disabled={start >= max}><ChevronRight size={17}/></button></div></div>
+                    <section className="panel"><div className="section-title"><h2>2. Find a time that suits you</h2>
+                        <div className="actions date-controls">
+                            <label className="date-jump">
+                                <span>Jump to date</span>
+                                <input type="date" aria-label="Choose a specific date" min={today} max={max} value={date}
+                                    onChange={event => chooseDate(event.target.value)}/>
+                            </label>
+                            <div className="actions date-nav"><button type="button" className="icon-button" aria-label="Previous week" onClick={() => pageDays(-1)} disabled={start <= today}><ChevronLeft size={17}/></button><span>{monthLabel(start.slice(0, 7))}</span><button type="button" className="icon-button" aria-label="Next week" onClick={() => pageDays(1)} disabled={start >= max}><ChevronRight size={17}/></button></div>
+                        </div>
+                    </div>
                         <DayStrip start={start} count={7} max={max} date={date} onSelect={chooseDate}/>
-                        <p className="booking-date">{dateLabel(date)}</p>
-                        <div className="time-grid">{state.data?.slots.map(value => <button type="button" key={value} aria-pressed={selectedSlot === value} onClick={() => setSlot(value)}>{time(value)}</button>)}</div>
+                        <div className="section-title booking-date-row">
+                            <p className="booking-date">{dateLabel(date)}{!state.loading && !state.error && <span className="muted"> · {openCount ? `${openCount} open` : 'No open slots'}</span>}</p>
+                            <div className="slot-legend" aria-hidden="true">
+                                <span><i className="dot available"/> Available</span>
+                                <span><i className="dot booked"/> Booked</span>
+                                <span><i className="dot past"/> Passed</span>
+                            </div>
+                        </div>
+                        <div className="time-grid time-grid-status">{schedule.map(item => <button type="button" key={item.slot}
+                            className={'slot-card is-' + item.status}
+                            disabled={!item.available}
+                            aria-pressed={selectedSlot === item.slot}
+                            onClick={() => item.available && setSlot(item.slot)}>
+                            <strong>{time(item.slot)}</strong>
+                            <span>{selectedSlot === item.slot ? 'Selected' : item.status === 'available' ? 'Available' : item.status === 'booked' ? 'Booked' : 'Passed'}</span>
+                        </button>)}</div>
                         {state.loading && <p className="muted">Loading availability…</p>}
-                        {!state.loading && !state.error && !state.data?.slots.length && <p className="muted">No times available. Choose another date.</p>}<Message error={state.error}/>
+                        {!state.loading && !state.error && !openCount && <p className="muted">No open times left for this date. Choose another date above.</p>}<Message error={state.error}/>
                     </section>
                     <section className="panel"><h2>3. A few details, and you’re set</h2>
                         {canBook ? <><p className="muted">Booking as {user.name} · {user.email}</p><Field label="Vehicle or plate number" name="vehicle" maxLength="80" placeholder="e.g. Toyota Vios, ABC 1234"/></> : <p className="muted">Log in with your customer account to enter your vehicle details and confirm.</p>}

@@ -44,7 +44,26 @@ class BookingController extends Controller
         $reserved = DB::table('reservations')->where('date', $date)
             ->where('status', '<>', 'cancelled')->pluck('slot')
             ->map(fn ($slot) => substr($slot, 0, 5))->all();
-        return ['slots' => array_values(array_diff($this->times($date, $settings), $reserved))];
+        $open = array_values(array_diff($this->times($date, $settings), $reserved));
+
+        if (!$request->boolean('all')) {
+            return ['slots' => $open];
+        }
+
+        $schedule = [];
+        for ($hour = $settings->opens; $hour < $settings->closes; $hour++) {
+            $slot = sprintf('%02d:00', $hour);
+            $isReserved = in_array($slot, $reserved, true);
+            $isFuture = CarbonImmutable::parse("$date $slot")->isFuture();
+            $status = $isReserved ? 'booked' : ($isFuture ? 'available' : 'past');
+            $schedule[] = [
+                'slot' => $slot,
+                'status' => $status,
+                'available' => $status === 'available',
+            ];
+        }
+
+        return ['slots' => $open, 'schedule' => $schedule];
     }
 
     public function reserve(Request $request)

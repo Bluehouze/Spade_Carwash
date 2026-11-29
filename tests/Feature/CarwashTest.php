@@ -26,6 +26,9 @@ class CarwashTest extends TestCase
         $this->actingAs($customer)->postJson('/api/reservations', $booking)->assertCreated();
         $id = $this->getJson('/api/reservations')->assertJsonCount(1)->json('0.id');
         $this->getJson('/api/slots?date='.$date)->assertJsonMissing(['08:00']);
+        $this->getJson('/api/slots?date='.$date.'&all=1')->assertOk()
+            ->assertJsonFragment(['slot' => '08:00', 'status' => 'booked', 'available' => false])
+            ->assertJsonFragment(['slot' => '09:00', 'status' => 'available', 'available' => true]);
 
         $this->actingAs($this->account('customer'))->getJson('/api/reservations')->assertJsonCount(0);
         $this->postJson('/api/reservations', $booking)->assertUnprocessable();
