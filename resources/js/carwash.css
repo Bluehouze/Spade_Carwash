@@ -223,6 +223,11 @@ footer { border-top: 1px solid var(--line); border-bottom: 0; }
 .visit-details { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-block: 16px; font-size: .88rem; }
 .visit-details h3 { margin-bottom: 5px; font-size: .95rem; }
 .visit-details a { color: var(--accent-dark); text-decoration: underline; }
+.visit-section { display: grid; gap: 28px; }
+.visit-map { padding: 12px; display: grid; gap: 10px; }
+.visit-map-bar { padding: 4px 6px; font-size: .84rem; }
+.visit-map-bar > span { display: inline-flex; align-items: center; gap: 6px; }
+.visit-map iframe { width: 100%; height: clamp(280px, 38vw, 400px); border: 0; border-radius: 12px; display: block; background: var(--mist); }
 .terms-heading { max-width: 64ch; margin-bottom: 28px; }
 .terms-heading h1 { font-size: clamp(2rem, 4.2vw, 3.3rem); margin-block: 10px 10px; }
 .terms-heading h1 em { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; color: var(--accent-dark); }

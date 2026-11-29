@@ -181,20 +181,35 @@ export function Landing({ business, user }) {
 
             <Availability business={business}/>
 
-            <section id="location" className="container section visit">
-                <img data-reveal="left" src="/tideway-detail.jpg" alt="A wash attendant drying a silver car by hand" loading="lazy"/>
-                <div data-reveal="right" className="reveal-copy">
-                    <p className="section-kicker">04 / Visit the bay</p>
-                    <h2>Pull straight in. Leave spotless.</h2>
-                    <p className="muted">Easy driveway access, shaded waiting area, and attendants who treat daily drivers like weekend cars.</p>
-                    <div className="visit-details">
-                        <div><h3>Address</h3><p>{settings.address}</p><a href={'tel:' + settings.phone.replace(/[^+\d]/g, '')}>{settings.phone}</a></div>
-                        <div><h3>Hours</h3><p>Open daily<br/>{time(settings.opens + ':00')} – {time(settings.closes + ':00')}</p></div>
+            <section id="location" className="container section visit-section">
+                <div className="visit">
+                    <img data-reveal="left" src="/tideway-detail.jpg" alt="A wash attendant drying a silver car by hand" loading="lazy"/>
+                    <div data-reveal="right" className="reveal-copy">
+                        <p className="section-kicker">04 / Visit the bay</p>
+                        <h2>Pull straight in. Leave spotless.</h2>
+                        <p className="muted">Easy driveway access, shaded waiting area, and attendants who treat daily drivers like weekend cars.</p>
+                        <div className="visit-details">
+                            <div><h3>Address</h3><p>{settings.address}</p><a href={'tel:' + settings.phone.replace(/[^+\d]/g, '')}>{settings.phone}</a></div>
+                            <div><h3>Hours</h3><p>Open daily<br/>{time(settings.opens + ':00')} – {time(settings.closes + ':00')}</p></div>
+                        </div>
+                        <div className="actions">
+                            <a className="button outline" href={map(settings.address)} target="_blank" rel="noreferrer"><MapPin size={16}/> Get directions</a>
+                            <a className="button primary" href="/book">Book a bay</a>
+                        </div>
                     </div>
-                    <div className="actions">
-                        <a className="button outline" href={map(settings.address)} target="_blank" rel="noreferrer"><MapPin size={16}/> Get directions</a>
-                        <a className="button primary" href="/book">Book a bay</a>
+                </div>
+                <div className="visit-map panel" data-reveal="right">
+                    <div className="section-title visit-map-bar">
+                        <span className="muted"><MapPin size={15}/> {settings.address}</span>
+                        <a className="text-link" href={map(settings.address)} target="_blank" rel="noreferrer">Open in Google Maps <ArrowRight size={14}/></a>
                     </div>
+                    <iframe
+                        title={settings.name + ' location on Google Maps'}
+                        src={'https://maps.google.com/maps?q=' + encodeURIComponent(settings.address) + '&z=15&ie=UTF8&iwloc=&output=embed'}
+                        loading="lazy"
+                        allowFullScreen
+                        referrerPolicy="no-referrer-when-downgrade"
+                    />
                 </div>
             </section>
 
