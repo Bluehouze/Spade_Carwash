@@ -52,6 +52,7 @@ export function CustomerAuthPage({ business, user, onUser }) {
                         {mode === 'login' && <button type="button" className="forgot-link" onClick={() => setMode('forgot')}>Forgot password?</button>}
                     </Form>
                     <div className="auth-links">{mode === 'login' ? <><span>New here?</span><button type="button" onClick={() => setMode('register')}>Create a customer account</button></> : <a href={'/login' + location.search}>Back to login</a>}</div>
+                    <p className="auth-terms">By continuing, you agree to our <a href="/terms">Terms, Data Privacy &amp; Security Policy</a>.</p>
                 </>}
             </section>
         </div>

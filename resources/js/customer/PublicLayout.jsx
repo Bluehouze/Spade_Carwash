@@ -25,13 +25,14 @@ export function PublicFooter({ settings }) {
                 <a href="/#services">Wash menu</a>
                 <a href="/#how-it-works">How it works</a>
                 <a href="/#booking">Live availability</a>
-                <a href="/#faq">Common questions</a>
+                <a href="/#location">Visit the bay</a>
             </div>
             <div className="footer-col">
                 <h3>Bookings</h3>
                 <a href="/book">Book a wash</a>
                 <a href="/portal">My reservations</a>
                 <a href="/login">Customer login</a>
+                <a href="/terms">Terms &amp; Privacy</a>
             </div>
             <div className="footer-col">
                 <h3>Visit the bay</h3>
@@ -42,7 +43,10 @@ export function PublicFooter({ settings }) {
         </div>
         <div className="container footer-bottom">
             <small>© {new Date().getFullYear()} {settings.name} Car Wash. All rights reserved.</small>
-            <a href="/book" className="text-link">Reserve a bay <ArrowRight size={14}/></a>
+            <div className="actions">
+                <a href="/terms" className="text-link">Terms &amp; Privacy</a>
+                <a href="/book" className="text-link">Reserve a bay <ArrowRight size={14}/></a>
+            </div>
         </div>
     </footer>;
 }

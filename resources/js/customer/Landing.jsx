@@ -1,16 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDownRight, ArrowRight, CalendarDays, Check, ChevronDown, Clock3, MapPin, QrCode, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, Check, MapPin, QrCode, Star } from 'lucide-react';
 import { useData } from '../shared/api';
 import { Message } from '../shared/components';
 import { dateLabel, map, money, offsetDate, time } from '../shared/format';
 import { DayStrip, PublicFooter, PublicHeader } from './PublicLayout';
-
-const faqs = [
-    ['Do I need to pay online to reserve a slot?', 'No. Booking online holds your bay with zero upfront deposit—just pay by cash, card, or e-wallet at the wash.'],
-    ['How does QR check-in work when I arrive?', 'Right after booking, your confirmation and customer portal show a QR code. Show it to our bay attendant on arrival to log your check-in immediately.'],
-    ['What if I arrive a bit early or run late?', 'Your QR check-in stays valid throughout your reservation date. Let the bay team know when you pull in and we’ll slot you right in.'],
-    ['Can I cancel or change my wash?', 'Yes. Sign in to your customer portal anytime before check-in to cancel an upcoming booking and pick a new slot.'],
-];
 
 function HeroPhoto({ business }) {
     const state = useData('/slots?date=' + business.today);
@@ -201,22 +194,6 @@ export function Landing({ business, user }) {
                     <div className="actions">
                         <a className="button outline" href={map(settings.address)} target="_blank" rel="noreferrer"><MapPin size={16}/> Get directions</a>
                         <a className="button primary" href="/book">Book a bay</a>
-                    </div>
-                </div>
-            </section>
-
-            <section id="faq" className="container section faq-section">
-                <div className="faq-grid">
-                    <div data-reveal="left" className="reveal-copy">
-                        <p className="section-kicker">05 / Common questions</p>
-                        <h2>Before you book.</h2>
-                        <p className="muted">Quick answers on scheduling, QR check-in, and paying at the bay.</p>
-                    </div>
-                    <div className="faq-list" data-reveal="right">
-                        {faqs.map(([question, answer]) => <details className="faq-item" key={question}>
-                            <summary>{question}<ChevronDown size={18}/></summary>
-                            <p className="muted">{answer}</p>
-                        </details>)}
                     </div>
                 </div>
             </section>

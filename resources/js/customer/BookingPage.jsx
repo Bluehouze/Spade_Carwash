@@ -63,7 +63,7 @@ export function BookingPage({ business, user }) {
                         <ul><li><CalendarDays size={16}/>{dateLabel(date)}</li><li><Clock3 size={16}/>{selectedSlot ? time(selectedSlot) : 'Choose a time'}</li><li><MapPin size={16}/>{settings.address}</li></ul>
                         <div className="summary-total"><span>Total</span><strong>{wash ? money(total) : '—'}</strong></div>
                         {canBook ? button : !user ? <a className="button primary" href={login}><ArrowRight size={16}/> Log in to book</a> : <p className="muted">Use a customer account to book a wash.</p>}
-                        <p className="muted pay-note">Pay at the wash.</p>{feedback}
+                        <p className="muted pay-note">Pay at the wash. Protected by our <a href="/terms">Terms &amp; Privacy</a>.</p>{feedback}
                     </section>
                     <section className="panel booking-note"><CalendarDays size={19}/><div><h3>Plans change. We understand.</h3><p>You can cancel an upcoming reservation from your customer portal.</p></div></section>
                 </aside>}>

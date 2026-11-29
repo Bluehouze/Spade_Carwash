@@ -60,3 +60,4 @@ Route::get('/login', $siteView)->name('login');
 Route::get('/reset-password/{token}', $siteView)->name('password.reset');
 Route::get('/portal', $siteView);
 Route::get('/book', $siteView);
+Route::get('/terms', $siteView);
