@@ -32,7 +32,6 @@ function Availability({ business }) {
     const openCount = state.data?.slots.length ?? 0;
     return <section id="booking" className="container section availability">
         <div data-reveal="left" className="reveal-copy">
-            <p className="section-kicker">03 / Live bay schedule</p>
             <h2>Check open bays before you drive over.</h2>
             <p className="muted">Pick any date to see which hours are open and which are already booked in real time.</p>
             <a href={'/book?date=' + date} className="button primary"><ArrowRight size={16}/> Book for this date</a>
@@ -134,7 +133,6 @@ export function Landing({ business, user, onOpenRating, ratingAvg = '5.0' }) {
             <section id="services" className="container section">
                 <div className="section-title service-heading">
                     <div data-reveal="left" className="reveal-copy">
-                        <p className="section-kicker">01 / Wash menu</p>
                         <h2>Straightforward pricing, <em>per vehicle.</em></h2>
                     </div>
                     <p className="muted" data-reveal="right">Pick one main wash, then add optional extras during booking.</p>
@@ -172,7 +170,6 @@ export function Landing({ business, user, onOpenRating, ratingAvg = '5.0' }) {
 
             <section id="how-it-works" className="steps-band"><div className="container steps">
                 <div data-reveal="left" className="reveal-copy">
-                    <p className="section-kicker">02 / How it works</p>
                     <h2>In and out in <em>three steps.</em></h2>
                 </div>
                 {[
@@ -201,7 +198,6 @@ export function Landing({ business, user, onOpenRating, ratingAvg = '5.0' }) {
                     </div>
                 </div>
                 <div data-reveal="right" className="reveal-copy">
-                    <p className="section-kicker">04 / Visit the bay</p>
                     <h2>Pull straight in. Leave spotless.</h2>
                     <p className="muted">Easy driveway access, shaded waiting area, and attendants who treat daily drivers like weekend cars.</p>
                     <div className="visit-details">
