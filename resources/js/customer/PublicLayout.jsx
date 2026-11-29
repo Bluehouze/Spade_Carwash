@@ -14,7 +14,7 @@ export function PublicHeader({ settings, user, booking = false }) {
 }
 
 export function PublicFooter({ settings }) {
-    return <footer><div className="container navigation"><Brand name={settings.name}/><small>© {new Date().getFullYear()} {settings.name} Car Wash</small><a href="/login?role=staff">Team login <ArrowRight size={15}/></a></div></footer>;
+    return <footer><div className="container navigation"><Brand name={settings.name}/><small>© {new Date().getFullYear()} {settings.name} Car Wash</small><a href="/book">Book a wash <ArrowRight size={15}/></a></div></footer>;
 }
 
 export function DayStrip({ start, count, max, date, onSelect }) {

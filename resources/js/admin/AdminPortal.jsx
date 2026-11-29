@@ -24,7 +24,7 @@ const descriptions = {
     Settings: 'Manage your account and website preferences.',
 };
 
-export default function AdminPortal({ business, user, onUser, onBusiness }) {
+export default function AdminPortal({ business, user, onUser, onBusiness, customerUrl = 'http://127.0.0.1:8000' }) {
     const { role } = user;
     const { today, settings } = business;
     const portal = usePortal(today, role === 'admin' ? 'Overview' : 'Reservations');
@@ -54,7 +54,8 @@ export default function AdminPortal({ business, user, onUser, onBusiness }) {
     return <PortalLayout user={user} settings={settings} portal={portal} navigation={navigation}
         title={title} description={descriptions[tab]}
         eyebrow={tab === 'Overview' ? dateLabel(today) : null}
-        showMonth={['Overview', 'Attendance', 'Sales records', 'Transactions'].includes(tab)}>
+        showMonth={['Overview', 'Attendance', 'Sales records', 'Transactions'].includes(tab)}
+        websiteUrl={customerUrl} logoutUrl="/login">
         {tab === 'Overview' && <Overview today={today} portal={portal}/>}
         {tab === 'Reservations' && <TeamReservations role={role} today={today} arrivalDate={arrivalDate} portal={portal}/>}
         {tab === 'Check in' && <CheckIn onSuccess={result => {

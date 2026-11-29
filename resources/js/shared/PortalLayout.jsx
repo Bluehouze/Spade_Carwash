@@ -45,8 +45,9 @@ export function usePortal(today, initialTab) {
 /**
  * Sidebar, top bar, and page header around a portal's content.
  */
-export function PortalLayout({ user, settings, portal, navigation, title, description, eyebrow, showMonth = false, headerAction, children }) {
+export function PortalLayout({ user, settings, portal, navigation, title, description, eyebrow, showMonth = false, headerAction, websiteUrl = '/', logoutUrl = '/', children }) {
     const { tab, openTab, menuOpen, setMenuOpen, menuToggle, month, setMonth, notice, busy, onAction } = portal;
+    const externalWebsite = /^https?:\/\//.test(websiteUrl);
     return <div className={'workspace workspace-' + user.role}>
         <aside className="sidebar">
             <div className="sidebar-heading"><Brand name={settings.name}/><p className="eyebrow">{user.role.toUpperCase()} WORKSPACE</p>
@@ -58,7 +59,10 @@ export function PortalLayout({ user, settings, portal, navigation, title, descri
                 <nav aria-label="Portal navigation">{navigation.map(([group, items]) => <div className="portal-nav-group" key={group}>
                     <p>{group}</p>{items.map(([label, Icon]) => <button type="button" key={label} aria-current={tab === label ? 'page' : undefined} onClick={() => openTab(label)}><Icon size={18}/>{label}</button>)}
                 </div>)}</nav>
-                <div className="sidebar-bottom"><a href="/"><CarFront size={18}/> View website</a><button onClick={() => onAction(async () => { await api('/logout', 'POST'); window.location.assign('/'); return {}; })}><LogOut size={18}/> Log out</button></div>
+                <div className="sidebar-bottom">
+                    <a href={websiteUrl} target={externalWebsite ? '_blank' : undefined} rel={externalWebsite ? 'noreferrer' : undefined}><CarFront size={18}/> View website</a>
+                    <button onClick={() => onAction(async () => { await api('/logout', 'POST'); window.location.assign(logoutUrl); return {}; })}><LogOut size={18}/> Log out</button>
+                </div>
             </div>
         </aside>
         <div className="workspace-content">

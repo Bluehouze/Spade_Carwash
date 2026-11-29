@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#f2f5ff">
     <link rel="icon" type="image/svg+xml" href="/spade-icon.svg">
     @viteReactRefresh
-    @vite('resources/js/carwash.jsx')
+    @vite('resources/js/customer/app.jsx')
 </head>
 <body><div id="root"></div></body>
 </html>

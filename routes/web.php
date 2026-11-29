@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Customer;
 use App\Http\Controllers\ReservationController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {
@@ -48,8 +49,14 @@ Route::prefix('api')->group(function () {
     });
 });
 
-Route::view('/', 'carwash');
-Route::view('/login', 'carwash')->name('login');
-Route::view('/reset-password/{token}', 'carwash')->name('password.reset');
-Route::view('/portal', 'carwash');
-Route::view('/book', 'carwash');
+$siteView = fn (Request $request) => view(
+    (env('APP_SITE') ?: ($request->getPort() === 8001 ? 'admin' : 'customer')) === 'admin'
+        ? 'admin'
+        : 'customer'
+);
+
+Route::get('/', $siteView);
+Route::get('/login', $siteView)->name('login');
+Route::get('/reset-password/{token}', $siteView)->name('password.reset');
+Route::get('/portal', $siteView);
+Route::get('/book', $siteView);

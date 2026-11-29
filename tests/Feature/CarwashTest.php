@@ -196,4 +196,23 @@ class CarwashTest extends TestCase
         $this->postJson('/api/login', ['email' => $user->email, 'password' => 'updated-password'])
             ->assertOk()->assertJsonPath('user.role', 'customer');
     }
+
+    public function test_customer_and_admin_websites_enforce_role_specific_login(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer', 'password' => 'secret-password']);
+        $staff = User::factory()->create(['role' => 'staff', 'password' => 'secret-password']);
+        $admin = User::factory()->create(['role' => 'admin', 'password' => 'secret-password']);
+
+        $this->postJson('/api/login', ['email' => $staff->email, 'password' => 'secret-password', 'portal' => 'customer'])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->postJson('/api/login', ['email' => $customer->email, 'password' => 'secret-password', 'portal' => 'admin'])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $this->postJson('/api/login', ['email' => $customer->email, 'password' => 'secret-password', 'portal' => 'customer'])
+            ->assertOk()->assertJsonPath('user.role', 'customer');
+        $this->postJson('/api/logout')->assertOk();
+
+        $this->postJson('/api/login', ['email' => $admin->email, 'password' => 'secret-password', 'portal' => 'admin'])
+            ->assertOk()->assertJsonPath('user.role', 'admin');
+    }
 }

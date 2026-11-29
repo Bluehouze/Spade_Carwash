@@ -22,11 +22,29 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $data = $request->validate(['email' => 'required|email|max:255', 'password' => 'required|string|max:255']);
-        $data['email'] = strtolower($data['email']);
+        $data = $request->validate([
+            'email' => 'required|email|max:255',
+            'password' => 'required|string|max:255',
+            'portal' => 'nullable|in:customer,admin',
+        ]);
+        $credentials = [
+            'email' => strtolower($data['email']),
+            'password' => $data['password'],
+        ];
 
-        if (!Auth::attempt($data)) {
+        if (!Auth::attempt($credentials)) {
             throw ValidationException::withMessages(['email' => 'The email or password is incorrect.']);
+        }
+
+        $role = $request->user()->role;
+        $portal = $data['portal'] ?? null;
+        if ($portal === 'customer' && $role !== 'customer') {
+            Auth::logout();
+            throw ValidationException::withMessages(['email' => 'Staff and administrators must sign in on the Admin & Staff website.']);
+        }
+        if ($portal === 'admin' && !in_array($role, ['admin', 'staff'], true)) {
+            Auth::logout();
+            throw ValidationException::withMessages(['email' => 'This website is for staff and administrators only.']);
         }
 
         $request->session()->regenerate();
