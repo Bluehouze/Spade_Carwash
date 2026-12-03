@@ -25,15 +25,24 @@ function ThemeToggle() {
 }
 
 export function PublicHeader({ settings, user, booking = false }) {
-    return <header className="site-header"><div className="container navigation">
-        <Brand name={settings.name}/>
-        <nav aria-label="Main navigation"><a href="/#services">Services</a><a href="/#how-it-works">How it works</a><a href="/#booking">Availability</a><a href="/#location">Visit us</a></nav>
-        <div className="actions">
-            {!user && <ThemeToggle/>}
-            <a className="text-link" href={user ? '/portal' : '/login'}>{user ? 'My portal' : 'Log in'}</a>
-            <a className="button primary" href={booking ? (user ? '/portal' : '/login?next=booking') : '/book'}><ArrowRight size={15}/>{booking ? 'My bookings' : 'Book a wash'}</a>
+    return <>
+        <header className="site-header"><div className="container navigation">
+            <Brand name={settings.name}/>
+            <div className="actions">
+                {!user && <ThemeToggle/>}
+                <a className="text-link" href={user ? '/portal' : '/login'}>{user ? 'My portal' : 'Log in'}</a>
+                <a className="button primary" href={booking ? (user ? '/portal' : '/login?next=booking') : '/book'}><ArrowRight size={15}/>{booking ? 'My bookings' : 'Book a wash'}</a>
+            </div>
+        </div></header>
+        <div className="floating-nav-wrap">
+            <nav className="floating-nav" aria-label="Main navigation">
+                <a href="/#services">Services</a>
+                <a href="/#how-it-works">How it works</a>
+                <a href="/#booking">Availability</a>
+                <a href="/#location">Visit us</a>
+            </nav>
         </div>
-    </div></header>;
+    </>;
 }
 
 export function PublicFooter({ settings }) {
