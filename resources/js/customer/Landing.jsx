@@ -73,7 +73,6 @@ function Availability({ business }) {
 export function Landing({ business, user, onOpenRating, ratingAvg = '5.0' }) {
     const { settings, services } = business;
     const washes = services.filter(item => item.kind === 'wash');
-    const extras = services.filter(item => item.kind === 'addon');
     const headline = settings.tagline.match(/^(.+?[.!?])\s+(.+)$/);
     const featuredIndex = washes.length >= 2 ? 1 : 0;
     const landingContent = useRef(null);
@@ -151,21 +150,6 @@ export function Landing({ business, user, onOpenRating, ratingAvg = '5.0' }) {
                         <a className={'button ' + (featured ? 'primary' : 'outline')} href={'/book?service=' + item.id}>Book {item.name}<ArrowRight size={16}/></a>
                     </article>;
                 })}</div>
-                {washes.length > 0 && extras.length > 0 && <div className="service-extras">
-                    <div className="section-title extras-heading" data-reveal="left">
-                        <div><h3>Optional add-ons</h3><p className="muted">Pair any extra with your main wash at checkout.</p></div>
-                    </div>
-                    <div className="extras-list">{extras.map((item, index) => <article className="extra-row reveal-copy" key={item.id} data-reveal={index % 2 === 0 ? 'left' : 'right'}>
-                        <div>
-                            <h4>{item.name}</h4>
-                            <p className="muted">{item.description}</p>
-                        </div>
-                        <div className="extra-action">
-                            <strong>+{money(item.price)}</strong>
-                            <a className="button outline" href={'/book?service=' + item.id}>Add<ArrowRight size={15}/></a>
-                        </div>
-                    </article>)}</div>
-                </div>}
             </section>
 
             <section id="how-it-works" className="steps-band"><div className="container steps">
