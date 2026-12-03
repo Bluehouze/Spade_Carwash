@@ -69,6 +69,10 @@ function CustomerApp() {
 
     const ratingAvg = (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1);
     const customerUser = user?.role === 'customer' ? user : null;
+    const isAuthView = location.pathname === '/auth/google/callback'
+        || (location.pathname === '/portal' && !customerUser)
+        || (location.pathname === '/book' && !customerUser)
+        || (location.pathname !== '/' && location.pathname !== '/terms' && location.pathname !== '/portal' && location.pathname !== '/book');
     let page;
 
     if (location.pathname === '/auth/google/callback') {
@@ -91,12 +95,12 @@ function CustomerApp() {
 
     return <>
         {page}
-        <div className="floating-tools">
+        {!isAuthView && <div className="floating-tools">
             <button type="button" className="rate-fab" onClick={() => setRatingOpen(true)} aria-label="Rate our service">
                 <Star size={16} fill="currentColor"/><span>Rate us · {ratingAvg}</span>
             </button>
             <BookingAssistant business={business}/>
-        </div>
+        </div>}
         <RatingPopup open={ratingOpen} onClose={() => setRatingOpen(false)} business={business} onSaved={setReviews}/>
     </>;
 }

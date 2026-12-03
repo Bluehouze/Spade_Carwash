@@ -42,7 +42,7 @@ export function Field({ label, name, type = 'text', ...props }) {
 
 export function Brand({ name }) {
     return <a className="brand" href="/" aria-label={name + ' Car Wash home'}>
-        <img src="/spade-car-wash-transparent.png" alt="Spade Car Wash" width="2094" height="751"/>
+        <img src="/spade-car-wash-transparent.png" alt="Spade Car Wash" width="2094" height="751" fetchPriority="high"/>
     </a>;
 }
 

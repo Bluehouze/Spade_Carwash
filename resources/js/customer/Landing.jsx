@@ -89,7 +89,7 @@ export function Landing({ business, user, onOpenRating, ratingAvg = '5.0' }) {
                     observer.unobserve(entry.target);
                 }
             }
-        }, { threshold: 0.1 });
+        }, { threshold: 0.02, rootMargin: '0px 0px 100px 0px' });
 
         content.classList.add('scroll-reveals');
         content.querySelectorAll('[data-reveal]').forEach(element => observer.observe(element));
