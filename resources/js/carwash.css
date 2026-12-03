@@ -740,6 +740,18 @@ th { color: var(--muted); background: var(--mist); }
 .sales-bars > div { display: grid; gap: 5px; text-align: center; font-size: .75rem; color: var(--muted); }
 .sales-bars .bar-track { height: 104px; display: flex; align-items: end; justify-content: center; border-bottom: 1px solid var(--line); background: var(--mist); border-radius: 4px 4px 0 0; }
 .bar-track span { width: 50%; border-radius: 5px 5px 0 0; background: linear-gradient(#7186eb, var(--blue)); }
+@media (max-width: 1080px) {
+    .site-header { position: static; background: transparent; }
+    .site-header nav {
+        position: static;
+        transform: none;
+        order: 3;
+        flex-basis: auto;
+        margin-inline: auto;
+        justify-content: center;
+    }
+    .hero-band, .booking-page { padding-top: 0; }
+}
 @media (max-width: 900px) {
     .workspace { grid-template-columns: 179px minmax(0, 1fr); }
     .portal-grid, .faq-grid, .extras-list { grid-template-columns: minmax(0, 1fr); }
@@ -751,9 +763,24 @@ th { color: var(--muted); background: var(--mist); }
     .container { width: calc(100% - 32px); }
     .settings-account { grid-template-columns: minmax(0, 1fr); }
     .navigation nav { order: 3; flex-basis: 100%; }
-    .site-header { position: static; background: var(--mist); }
-    .site-header nav { position: static; transform: none; flex-basis: auto; margin-inline: auto; justify-content: center; white-space: normal; }
-    .hero-band, .booking-page { padding-top: 0; }
+    .site-header .navigation { min-height: 0; padding-block: 10px 6px; gap: 10px; }
+    .site-header .brand { width: 110px; }
+    .site-header .button.primary { min-height: 34px; padding: 6px 13px; font-size: .78rem; }
+    .site-header .text-link { font-size: .8rem; }
+    .site-header nav {
+        flex-basis: auto;
+        flex-wrap: nowrap;
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+        margin-inline: auto;
+        justify-content: flex-start;
+        padding: 4px 6px;
+        gap: 2px;
+        font-size: .78rem;
+    }
+    .site-header nav::-webkit-scrollbar { display: none; }
+    .site-header nav a { padding: 7px 11px; white-space: nowrap; flex-shrink: 0; }
     .hero, .service-grid, .availability, .visit, .booking-flow, .auth-split, .standards-grid, .footer-grid, .terms-highlights { grid-template-columns: minmax(0, 1fr); }
     .floating-tools { right: 12px; bottom: 12px; flex-direction: column; align-items: flex-end; }
     .extra-row { flex-direction: column; align-items: flex-start; }
