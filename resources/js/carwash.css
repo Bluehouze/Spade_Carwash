@@ -742,13 +742,14 @@ th { color: var(--muted); background: var(--mist); }
 .bar-track span { width: 50%; border-radius: 5px 5px 0 0; background: linear-gradient(#7186eb, var(--blue)); }
 @media (max-width: 1080px) {
     .site-header { position: static; background: transparent; }
+    .site-header .navigation { padding-top: 66px; }
     .site-header nav {
-        position: static;
-        transform: none;
-        order: 3;
-        flex-basis: auto;
-        margin-inline: auto;
-        justify-content: center;
+        position: fixed;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 60;
+        max-width: calc(100vw - 20px);
     }
     .hero-band, .booking-page { padding-top: 0; }
 }
@@ -763,17 +764,17 @@ th { color: var(--muted); background: var(--mist); }
     .container { width: calc(100% - 32px); }
     .settings-account { grid-template-columns: minmax(0, 1fr); }
     .navigation nav { order: 3; flex-basis: 100%; }
-    .site-header .navigation { min-height: 0; padding-block: 10px 6px; gap: 10px; }
+    .site-header .navigation { min-height: 0; padding-block: 62px 6px; gap: 10px; }
     .site-header .brand { width: 110px; }
     .site-header .button.primary { min-height: 34px; padding: 6px 13px; font-size: .78rem; }
     .site-header .text-link { font-size: .8rem; }
     .site-header nav {
         flex-basis: auto;
         flex-wrap: nowrap;
-        max-width: 100%;
+        width: max-content;
+        max-width: calc(100vw - 20px);
         overflow-x: auto;
         scrollbar-width: none;
-        margin-inline: auto;
         justify-content: flex-start;
         padding: 4px 6px;
         gap: 2px;
