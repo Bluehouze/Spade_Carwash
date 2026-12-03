@@ -8,20 +8,20 @@
     --action-end: color-mix(in srgb, var(--accent) 88%, #0f172a);
     --accent-dark: light-dark(var(--action), color-mix(in srgb, var(--accent), #fff 68%));
     --accent-tint: color-mix(in srgb, var(--accent) 10%, var(--surface));
-    --surface: light-dark(#ffffff, #121a29);
-    --ink: light-dark(#0f172a, #f1f5f9);
-    --muted: light-dark(#475569, #94a3b8);
-    --line: light-dark(#e2e8f0, #27344a);
-    --mist: light-dark(#f8fafc, #0d1420);
-    --tint: light-dark(#f1f5f9, #1c273b);
-    --blue: light-dark(#1e40af, #93c5fd);
-    --blue-wash: radial-gradient(ellipse 68% 58% at 88% 8%, light-dark(#dbeafe, #1e3358) 0%, transparent 62%),
-        radial-gradient(ellipse 52% 48% at 10% 18%, light-dark(#e0f2fe, #152b44) 0%, transparent 60%),
-        linear-gradient(180deg, light-dark(#f4f8ff, #0e1728) 0%, var(--surface) 100%);
+    --surface: light-dark(#edf1f6, #101725);
+    --ink: light-dark(#1a2436, #e2e8f0);
+    --muted: light-dark(#4b5b73, #94a3b8);
+    --line: light-dark(#cfd9e6, #243247);
+    --mist: light-dark(#e3e9f2, #0b111d);
+    --tint: light-dark(#d9e2ee, #182336);
+    --blue: light-dark(#244796, #93c5fd);
+    --blue-wash: radial-gradient(ellipse 68% 58% at 88% 8%, light-dark(#d4e0f2, #1b2d4d) 0%, transparent 62%),
+        radial-gradient(ellipse 52% 48% at 10% 18%, light-dark(#dae5f2, #14253d) 0%, transparent 60%),
+        linear-gradient(180deg, light-dark(#e2e9f4, #0d1522) 0%, var(--surface) 100%);
     --glass: color-mix(in srgb, var(--surface) 84%, transparent);
-    --glass-line: light-dark(#ffffff, #2c3b55);
-    --glass-shadow: 0 18px 46px light-dark(#0f172a10, #02061760), inset 0 1px 0 var(--glass-line);
-    --shadow: 0 4px 18px light-dark(#0f172a08, #02061735);
+    --glass-line: light-dark(#f4f7fb, #2a3952);
+    --glass-shadow: 0 18px 46px light-dark(#0f172a12, #02061766), inset 0 1px 0 var(--glass-line);
+    --shadow: 0 4px 18px light-dark(#0f172a0b, #02061738);
     --selected-wash: linear-gradient(145deg, light-dark(#eef8fc, #1e3a53), light-dark(#e3f2f8, #224761));
     --wash-border: light-dark(#087eaa, #79cbf2);
     --positive-bg: light-dark(#e1f4eb, #1c3b32);
@@ -124,6 +124,7 @@ footer { border-top: 1px solid var(--line); border-bottom: 0; }
 }
 .navigation a:hover, .text-link:hover { color: var(--accent-dark); }
 .site-header .text-link { color: var(--ink); font-size: .88rem; font-weight: 600; transition: color 180ms ease; }
+.site-header .theme-toggle { border-radius: 999px; width: 36px; height: 36px; background: color-mix(in srgb, var(--surface) 72%, transparent); backdrop-filter: blur(12px); }
 .site-header .button.primary { min-height: 40px; padding: 8px 18px; border-radius: 999px; font-size: .86rem; font-weight: 640; }
 .navigation a.primary:hover { color: white; }
 .brand { display: block; flex-shrink: 0; width: 148px; }

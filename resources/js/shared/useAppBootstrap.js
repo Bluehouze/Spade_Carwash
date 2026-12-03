@@ -10,9 +10,19 @@ export function useAppBootstrap(titleSuffix) {
     const [error, setError] = useState('');
     const [ready, setReady] = useState(false);
 
-    const theme = user?.theme ?? 'light';
+    const [guestTheme, setGuestTheme] = useState(() => {
+        try { return localStorage.getItem('spade_guest_theme') || 'light'; } catch { return 'light'; }
+    });
+
+    const theme = user?.theme ?? guestTheme;
     const primaryColor = user?.primary_color;
     const accent = primaryColor ?? business?.settings.accent;
+
+    useEffect(() => {
+        const onGuestTheme = event => setGuestTheme(event.detail);
+        window.addEventListener('spade:theme', onGuestTheme);
+        return () => window.removeEventListener('spade:theme', onGuestTheme);
+    }, []);
 
     useLayoutEffect(() => {
         const root = document.documentElement;

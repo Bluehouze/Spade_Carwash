@@ -1,13 +1,29 @@
-import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, Moon, Sun } from 'lucide-react';
 import { Brand } from '../shared/components';
 import { dateLabel, offsetDate, time } from '../shared/format';
+
+function ThemeToggle() {
+    const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
+    function toggle() {
+        const next = dark ? 'light' : 'dark';
+        setDark(!dark);
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('spade_guest_theme', next); } catch {}
+        window.dispatchEvent(new CustomEvent('spade:theme', { detail: next }));
+    }
+    return <button type="button" className="icon-button theme-toggle" aria-label={dark ? 'Switch to soft light mode' : 'Switch to dark mode'} title={dark ? 'Soft light mode' : 'Dark mode'} onClick={toggle}>
+        {dark ? <Sun size={16}/> : <Moon size={16}/>}
+    </button>;
+}
 
 export function PublicHeader({ settings, user, booking = false }) {
     return <header className="site-header"><div className="container navigation">
         <Brand name={settings.name}/>
         <nav aria-label="Main navigation"><a href="/#services">Services</a><a href="/#how-it-works">How it works</a><a href="/#booking">Availability</a><a href="/#location">Visit us</a></nav>
-        <div className="actions"><a className="text-link" href={user ? '/portal' : '/login'}>{user ? 'My portal' : 'Log in'}</a>
+        <div className="actions">
+            {!user && <ThemeToggle/>}
+            <a className="text-link" href={user ? '/portal' : '/login'}>{user ? 'My portal' : 'Log in'}</a>
             <a className="button primary" href={booking ? (user ? '/portal' : '/login?next=booking') : '/book'}><ArrowRight size={15}/>{booking ? 'My bookings' : 'Book a wash'}</a>
         </div>
     </div></header>;
