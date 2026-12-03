@@ -36,7 +36,9 @@ function CustomerApp() {
             ? <CustomerPortal business={business} user={customerUser} onUser={setUser}/>
             : <CustomerAuthPage business={business} user={customerUser} onUser={setUser}/>;
     } else if (location.pathname === '/book') {
-        page = <BookingPage business={business} user={customerUser}/>;
+        page = customerUser
+            ? <BookingPage business={business} user={customerUser}/>
+            : <CustomerAuthPage business={business} user={customerUser} onUser={setUser} redirectToBooking/>;
     } else if (location.pathname === '/terms') {
         page = <TermsPage business={business} user={customerUser}/>;
     } else if (location.pathname !== '/') {

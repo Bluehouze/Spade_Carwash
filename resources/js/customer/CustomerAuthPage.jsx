@@ -6,7 +6,7 @@ import { Brand, Field, Form } from '../shared/components';
 /**
  * Customer sign-in, account creation, and password recovery.
  */
-export function CustomerAuthPage({ business, user, onUser }) {
+export function CustomerAuthPage({ business, user, onUser, redirectToBooking = false }) {
     const reset = location.pathname.startsWith('/reset-password/');
     const [mode, setMode] = useState(reset ? 'reset' : 'login');
     const query = new URLSearchParams(location.search);
@@ -15,6 +15,7 @@ export function CustomerAuthPage({ business, user, onUser }) {
     const bookingQuery = new URLSearchParams();
     for (const key of ['date', 'slot', 'service']) for (const value of query.getAll(key)) bookingQuery.append(key, value);
     const bookingUrl = '/book' + (bookingQuery.size ? '?' + bookingQuery : '');
+    const goToBooking = redirectToBooking || query.get('next') === 'booking';
     const isCustomer = user?.role === 'customer';
 
     return <main className="auth-split">
@@ -27,12 +28,12 @@ export function CustomerAuthPage({ business, user, onUser }) {
             <div className="auth-story-note"><Sparkles size={23}/><div><strong>Every detail. Every visit.</strong><p>Thoughtful car care, with a friendly human touch.</p></div></div>
         </div></aside>
         <div className="auth-main">
-            <a className="text-link back-link" href={query.get('next') === 'booking' ? bookingUrl : '/'}><ChevronLeft size={16}/> Back to website</a>
+            <a className="text-link back-link" href="/"><ChevronLeft size={16}/> Back to website</a>
             <section className="auth-form">
                 <h1>{titles[mode]}</h1>
-                {mode === 'login' && <p className="muted">Sign in to your customer account at {business.settings.name}.</p>}
+                {mode === 'login' && <p className="muted">{goToBooking ? 'Please sign in or create a customer account to book a wash.' : `Sign in to your customer account at ${business.settings.name}.`}</p>}
                 {mode === 'forgot' && <p className="muted">Enter the email address on your account to request a reset link.</p>}
-                {isCustomer && mode === 'login' ? <a className="button primary" href="/portal">Open my portal <ArrowRight size={17}/></a> : <>
+                {isCustomer && mode === 'login' ? <a className="button primary" href={goToBooking ? bookingUrl : '/portal'}>{goToBooking ? 'Continue to booking' : 'Open my portal'} <ArrowRight size={17}/></a> : <>
                     <Form key={mode} label={{ login: 'Log in', register: 'Create account', forgot: 'Send reset link', reset: 'Reset password' }[mode]}
                         submit={data => api(endpoints[mode], 'POST', {
                             ...data,
@@ -42,7 +43,7 @@ export function CustomerAuthPage({ business, user, onUser }) {
                         onSuccess={result => {
                             if (result.user) {
                                 onUser(result.user);
-                                window.location.assign(query.get('next') === 'booking' ? bookingUrl : '/portal');
+                                window.location.assign(goToBooking ? bookingUrl : '/portal');
                             }
                         }}>
                         {mode === 'register' && <Field label="Full name" name="name" autoComplete="name"/>}
