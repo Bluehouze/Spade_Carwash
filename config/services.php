@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'supabase' => [
+        'url' => env('SUPABASE_URL', 'https://tamukdahtqfcirjfnbac.supabase.co'),
+        'publishable_key' => env('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_-FOOTk9aRSmJL6rppHxgpw_8eVcSow3'),
+    ],
+
 ];

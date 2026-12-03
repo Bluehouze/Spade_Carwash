@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="supabase-url" content="{{ config('services.supabase.url') }}">
+    <meta name="supabase-url" content="{{ config('services.supabase.url') }}">
     <meta name="description" content="Explore our car wash services and reserve a time online.">
     <title>Spade Car Wash</title>
     <meta name="theme-color" content="#f2f5ff">

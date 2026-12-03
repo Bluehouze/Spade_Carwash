@@ -633,6 +633,9 @@ input[type=color] { width: 65px; padding: 4px; }
 .auth-form h1 { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: 7px; }
 .auth-form .form { margin-top: 15px; }
 .auth-form .form .button { width: 100%; }
+.google-button { width: 100%; margin-top: 16px; gap: 10px; font-weight: 660; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin-top: 16px; color: var(--muted); font-size: .78rem; font-weight: 600; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .role-switch { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--mist); border-radius: 10px; padding: 4px; margin-top: 16px; }
 .role-switch button, .forgot-link, .auth-links button { background: transparent; border: 0; color: var(--accent-dark); font-size: .86rem; }
 .role-switch button { padding: 7px; border-radius: 6px; text-transform: capitalize; }

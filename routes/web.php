@@ -17,6 +17,7 @@ Route::prefix('api')->group(function () {
     Route::get('/session', [AuthController::class, 'session']);
     Route::middleware('throttle:8,1')->group(function () {
         Route::post('/login', [AuthController::class, 'login']);
+        Route::post('/auth/google', [AuthController::class, 'google']);
         Route::post('/register', [AuthController::class, 'register']);
         Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
         Route::post('/reset-password', [AuthController::class, 'resetPassword']);
@@ -61,3 +62,4 @@ Route::get('/reset-password/{token}', $siteView)->name('password.reset');
 Route::get('/portal', $siteView);
 Route::get('/book', $siteView);
 Route::get('/terms', $siteView);
+Route::get('/auth/google/callback', $siteView);

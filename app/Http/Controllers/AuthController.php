@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -89,5 +90,56 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => __($status)]);
         }
         return ['message' => 'Password reset. You can now log in.'];
+    }
+
+    public function google(Request $request)
+    {
+        $data = $request->validate(['access_token' => 'required|string|max:4096']);
+        $supabaseUrl = rtrim((string) config('services.supabase.url'), '/');
+        $publishableKey = (string) config('services.supabase.publishable_key');
+
+        if ($supabaseUrl === '' || $publishableKey === '') {
+            throw ValidationException::withMessages(['email' => 'Google sign-in is not configured yet.']);
+        }
+
+        $response = Http::timeout(10)
+            ->withHeaders([
+                'apikey' => $publishableKey,
+                'Authorization' => 'Bearer '.$data['access_token'],
+            ])
+            ->get($supabaseUrl.'/auth/v1/user');
+
+        if (!$response->successful()) {
+            throw ValidationException::withMessages(['email' => 'Google sign-in could not be verified. Please try again.']);
+        }
+
+        $profile = $response->json();
+        $email = strtolower(trim((string) ($profile['email'] ?? '')));
+        $verified = !empty($profile['email_confirmed_at']) || !empty($profile['confirmed_at']);
+        if ($email === '' || !$verified) {
+            throw ValidationException::withMessages(['email' => 'Your Google account email must be verified to sign in.']);
+        }
+
+        $user = User::where('email', $email)->first();
+        if ($user) {
+            if ($user->role !== 'customer') {
+                throw ValidationException::withMessages(['email' => 'Staff and administrators must sign in on the Admin & Staff website.']);
+            }
+        } else {
+            $meta = is_array($profile['user_metadata'] ?? null) ? $profile['user_metadata'] : [];
+            $name = trim((string) ($meta['full_name'] ?? $meta['name'] ?? strstr($email, '@', true)));
+            $user = new User([
+                'name' => Str::limit($name !== '' ? $name : 'Customer', 100, ''),
+                'email' => $email,
+                'password' => Str::random(32),
+            ]);
+            $user->role = 'customer';
+            $user->email_verified_at = now();
+            $user->save();
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        return $this->sessionPayload($request);
     }
 }

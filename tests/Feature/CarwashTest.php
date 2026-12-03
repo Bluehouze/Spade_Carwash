@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -217,5 +218,35 @@ class CarwashTest extends TestCase
 
         $this->postJson('/api/login', ['email' => $admin->email, 'password' => 'secret-password', 'portal' => 'admin'])
             ->assertOk()->assertJsonPath('user.role', 'admin');
+    }
+
+    public function test_google_login_via_supabase_creates_customer_and_blocks_staff(): void
+    {
+        Http::fake([
+            '*/auth/v1/user' => Http::sequence()
+                ->push([
+                    'email' => 'Driver@gmail.com',
+                    'email_confirmed_at' => now()->toIso8601String(),
+                    'user_metadata' => ['full_name' => 'Alex Driver'],
+                ], 200)
+                ->push([
+                    'email' => 'staff@gmail.com',
+                    'email_confirmed_at' => now()->toIso8601String(),
+                    'user_metadata' => ['full_name' => 'Team Member'],
+                ], 200),
+        ]);
+
+        $this->postJson('/api/auth/google', ['access_token' => 'valid-token'])
+            ->assertOk()
+            ->assertJsonPath('user.email', 'driver@gmail.com')
+            ->assertJsonPath('user.name', 'Alex Driver')
+            ->assertJsonPath('user.role', 'customer');
+
+        $this->postJson('/api/logout')->assertOk();
+
+        User::factory()->create(['email' => 'staff@gmail.com', 'role' => 'staff']);
+        $this->postJson('/api/auth/google', ['access_token' => 'staff-token'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
     }
 }
