@@ -1,19 +1,26 @@
 import React, { useState } from 'react';
-import { ArrowRight, Moon, Sun } from 'lucide-react';
+import { ArrowRight, Monitor, Moon, Sun } from 'lucide-react';
 import { Brand } from '../shared/components';
 import { dateLabel, offsetDate, time } from '../shared/format';
 
 function ThemeToggle() {
-    const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
+    const order = ['system', 'dark', 'light'];
+    const [mode, setMode] = useState(() => document.documentElement.dataset.theme || 'system');
     function toggle() {
-        const next = dark ? 'light' : 'dark';
-        setDark(!dark);
+        const next = order[(order.indexOf(mode) + 1) % order.length];
+        setMode(next);
         document.documentElement.dataset.theme = next;
         try { localStorage.setItem('spade_guest_theme', next); } catch {}
         window.dispatchEvent(new CustomEvent('spade:theme', { detail: next }));
     }
-    return <button type="button" className="icon-button theme-toggle" aria-label={dark ? 'Switch to soft light mode' : 'Switch to dark mode'} title={dark ? 'Soft light mode' : 'Dark mode'} onClick={toggle}>
-        {dark ? <Sun size={16}/> : <Moon size={16}/>}
+    const labels = {
+        system: 'Theme: System (click for Dark)',
+        dark: 'Theme: Dark (click for Soft Light)',
+        light: 'Theme: Soft Light (click for System)',
+    };
+    const Icon = mode === 'dark' ? Moon : mode === 'light' ? Sun : Monitor;
+    return <button type="button" className="icon-button theme-toggle" aria-label={labels[mode]} title={labels[mode]} onClick={toggle}>
+        <Icon size={16}/>
     </button>;
 }
 

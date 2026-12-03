@@ -11,7 +11,7 @@ export function useAppBootstrap(titleSuffix) {
     const [ready, setReady] = useState(false);
 
     const [guestTheme, setGuestTheme] = useState(() => {
-        try { return localStorage.getItem('spade_guest_theme') || 'light'; } catch { return 'light'; }
+        try { return localStorage.getItem('spade_guest_theme') || 'system'; } catch { return 'system'; }
     });
 
     const theme = user?.theme ?? guestTheme;
