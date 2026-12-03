@@ -117,6 +117,7 @@ export function AuthSkeleton() {
         <div className="auth-main">
             <Block className="sk-line" style={{ width: 130, marginBottom: 24 }}/>
             <section className="auth-form stack">
+                <div className="auth-mobile-brand"><Block className="sk-logo"/><Block className="sk-pill" style={{ width: 120, height: 22 }}/></div>
                 <Block className="sk-title" style={{ width: 210, height: 34 }}/>
                 <Block className="sk-line" style={{ width: '78%' }}/>
                 <Block className="sk-input"/>

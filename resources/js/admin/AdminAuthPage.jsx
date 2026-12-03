@@ -31,6 +31,10 @@ export function AdminAuthPage({ business, user, onUser, customerUrl }) {
         <div className="auth-main">
             <a className="text-link back-link" href={customerUrl} target="_blank" rel="noreferrer"><ChevronLeft size={16}/> Visit customer website</a>
             <section className="auth-form">
+                <div className="auth-mobile-brand">
+                    <Brand name={business.settings.name}/>
+                    <span className="auth-mobile-badge">Admin &amp; Staff</span>
+                </div>
                 <h1>{titles[mode]}</h1>
                 {mode === 'login' && <p className="muted">Sign in to the {business.settings.name} team workspace.</p>}
                 {mode === 'forgot' && <p className="muted">Enter your employee email address to request a reset link.</p>}

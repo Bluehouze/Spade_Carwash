@@ -48,6 +48,10 @@ export function CustomerAuthPage({ business, user, onUser, redirectToBooking = f
         <div className="auth-main">
             <a className="text-link back-link" href="/"><ChevronLeft size={16}/> Back to website</a>
             <section className="auth-form">
+                <div className="auth-mobile-brand">
+                    <Brand name={business.settings.name}/>
+                    <span className="auth-mobile-badge">Customer Account</span>
+                </div>
                 <h1>{titles[mode]}</h1>
                 {mode === 'login' && <p className="muted">{goToBooking ? 'Please sign in or create a customer account to book a wash.' : `Sign in to your customer account at ${business.settings.name}.`}</p>}
                 {mode === 'forgot' && <p className="muted">Enter the email address on your account to request a reset link.</p>}
