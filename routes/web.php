@@ -62,4 +62,5 @@ Route::get('/reset-password/{token}', $siteView)->name('password.reset');
 Route::get('/portal', $siteView);
 Route::get('/book', $siteView);
 Route::get('/terms', $siteView);
-Route::get('/auth/google/callback', $siteView);
+Route::get('/auth/google/redirect', [AuthController::class, 'googleRedirect'])->middleware('throttle:20,1');
+Route::get('/auth/google/callback', [AuthController::class, 'googleCallback'])->middleware('throttle:20,1');

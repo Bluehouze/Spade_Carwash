@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="supabase-url" content="{{ config('services.supabase.url') }}">
+    <meta name="google-auth-direct" content="{{ config('services.google.client_id') && config('services.google.client_secret') ? '1' : '' }}">
     <meta name="description" content="Explore our car wash services and reserve a time online.">
     <title>Spade Car Wash</title>
     <meta name="theme-color" content="#f2f5ff">

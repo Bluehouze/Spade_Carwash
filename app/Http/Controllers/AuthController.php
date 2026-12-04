@@ -120,16 +120,136 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'Your Google account email must be verified to sign in.']);
         }
 
+        $meta = is_array($profile['user_metadata'] ?? null) ? $profile['user_metadata'] : [];
+        $name = trim((string) ($meta['full_name'] ?? $meta['name'] ?? strstr($email, '@', true)));
+        if (!$this->loginOrCreateGoogleCustomer($request, $email, $name)) {
+            throw ValidationException::withMessages(['email' => 'Staff and administrators must sign in on the Admin & Staff website.']);
+        }
+
+        return $this->sessionPayload($request);
+    }
+
+    public function googleRedirect(Request $request)
+    {
+        abort_if($this->isAdminSite($request), 404);
+
+        $clientId = trim((string) config('services.google.client_id'));
+        $clientSecret = trim((string) config('services.google.client_secret'));
+        if ($clientId === '' || $clientSecret === '') {
+            return redirect('/login?google_error='.urlencode('Google sign-in is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to your server environment.'));
+        }
+
+        $state = Str::random(40);
+        $next = $this->safeInternalRedirect((string) $request->query('next', '/portal'));
+        $request->session()->put([
+            'google_oauth_state' => $state,
+            'google_oauth_next' => $next,
+        ]);
+
+        $authorizeUrl = 'https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query([
+            'client_id' => $clientId,
+            'redirect_uri' => $this->googleRedirectUri(),
+            'response_type' => 'code',
+            'scope' => 'openid email profile',
+            'state' => $state,
+            'prompt' => 'select_account',
+        ]);
+
+        return redirect()->away($authorizeUrl);
+    }
+
+    public function googleCallback(Request $request)
+    {
+        abort_if($this->isAdminSite($request), 404);
+
+        // Preserve Option 1 (Supabase hash fragment) SPA pass-through when called without OAuth query params.
+        if (!$request->has('code') && !$request->has('error') && !$request->has('state')) {
+            return view('customer');
+        }
+
+        $fail = fn (string $message) => redirect('/login?google_error='.urlencode($message));
+        $expectedState = (string) $request->session()->pull('google_oauth_state', '');
+        $next = $this->safeInternalRedirect((string) $request->session()->pull('google_oauth_next', '/portal'));
+
+        if ($request->filled('error')) {
+            return $fail('Google sign-in was cancelled or denied. Please try again.');
+        }
+
+        $code = (string) $request->query('code', '');
+        $state = (string) $request->query('state', '');
+        if ($code === '' || $expectedState === '' || !hash_equals($expectedState, $state)) {
+            return $fail('Google sign-in session expired. Please try again.');
+        }
+
+        $clientId = trim((string) config('services.google.client_id'));
+        $clientSecret = trim((string) config('services.google.client_secret'));
+        if ($clientId === '' || $clientSecret === '') {
+            return $fail('Google sign-in is not configured yet.');
+        }
+
+        $tokenResponse = Http::asForm()->timeout(10)->post('https://oauth2.googleapis.com/token', [
+            'code' => $code,
+            'client_id' => $clientId,
+            'client_secret' => $clientSecret,
+            'redirect_uri' => $this->googleRedirectUri(),
+            'grant_type' => 'authorization_code',
+        ]);
+        $accessToken = (string) ($tokenResponse->json('access_token') ?? '');
+        if (!$tokenResponse->successful() || $accessToken === '') {
+            return $fail('Google sign-in could not be completed. Please try again.');
+        }
+
+        $profileResponse = Http::timeout(10)
+            ->withToken($accessToken)
+            ->get('https://openidconnect.googleapis.com/v1/userinfo');
+        if (!$profileResponse->successful()) {
+            return $fail('Google sign-in could not verify your account. Please try again.');
+        }
+
+        $profile = $profileResponse->json();
+        $email = strtolower(trim((string) ($profile['email'] ?? '')));
+        $verified = filter_var($profile['email_verified'] ?? false, FILTER_VALIDATE_BOOL);
+        if ($email === '' || !$verified) {
+            return $fail('Your Google account email must be verified to sign in.');
+        }
+
+        $name = trim((string) ($profile['name'] ?? $profile['given_name'] ?? strstr($email, '@', true)));
+        if (!$this->loginOrCreateGoogleCustomer($request, $email, $name)) {
+            return $fail('Staff and administrators must sign in on the Admin & Staff website.');
+        }
+
+        return redirect($next);
+    }
+
+    private function isAdminSite(Request $request): bool
+    {
+        return (config('app.site') ?: ($request->getPort() === 8001 ? 'admin' : 'customer')) === 'admin';
+    }
+
+    private function safeInternalRedirect(string $target): string
+    {
+        if (str_starts_with($target, '/') && !str_starts_with($target, '//') && !str_contains($target, "\n") && !str_contains($target, "\r")) {
+            return $target;
+        }
+
+        return '/portal';
+    }
+
+    private function googleRedirectUri(): string
+    {
+        return trim((string) config('services.google.redirect')) ?: url('/auth/google/callback');
+    }
+
+    private function loginOrCreateGoogleCustomer(Request $request, string $email, string $displayName): ?User
+    {
         $user = User::where('email', $email)->first();
         if ($user) {
             if ($user->role !== 'customer') {
-                throw ValidationException::withMessages(['email' => 'Staff and administrators must sign in on the Admin & Staff website.']);
+                return null;
             }
         } else {
-            $meta = is_array($profile['user_metadata'] ?? null) ? $profile['user_metadata'] : [];
-            $name = trim((string) ($meta['full_name'] ?? $meta['name'] ?? strstr($email, '@', true)));
             $user = new User([
-                'name' => Str::limit($name !== '' ? $name : 'Customer', 100, ''),
+                'name' => Str::limit($displayName !== '' ? $displayName : 'Customer', 100, ''),
                 'email' => $email,
                 'password' => Str::random(32),
             ]);
@@ -140,6 +260,7 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
-        return $this->sessionPayload($request);
+
+        return $user;
     }
 }

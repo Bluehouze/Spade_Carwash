@@ -40,4 +40,10 @@ return [
         'publishable_key' => env('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_-FOOTk9aRSmJL6rppHxgpw_8eVcSow3'),
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+    ],
+
 ];

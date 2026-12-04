@@ -4,6 +4,7 @@ import { api } from '../shared/api';
 import { Brand, Field, Form, Message } from '../shared/components';
 
 const supabaseUrl = (document.querySelector('meta[name="supabase-url"]')?.content || '').replace(/\/$/, '');
+const directGoogleAuth = document.querySelector('meta[name="google-auth-direct"]')?.content === '1';
 
 function GoogleIcon() {
     return <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -28,10 +29,17 @@ export function CustomerAuthPage({ business, user, onUser, redirectToBooking = f
     const bookingUrl = '/book' + (bookingQuery.size ? '?' + bookingQuery : '');
     const goToBooking = redirectToBooking || query.get('next') === 'booking';
     const isCustomer = user?.role === 'customer';
+    const googleError = query.get('google_error') || '';
+    const authError = initialError || googleError;
 
     function continueWithGoogle() {
+        const next = goToBooking ? bookingUrl : '/portal';
+        if (directGoogleAuth) {
+            window.location.assign(`/auth/google/redirect?next=${encodeURIComponent(next)}`);
+            return;
+        }
         if (!supabaseUrl) return;
-        try { sessionStorage.setItem('spade_oauth_next', goToBooking ? bookingUrl : '/portal'); } catch {}
+        try { sessionStorage.setItem('spade_oauth_next', next); } catch {}
         const redirectTo = window.location.origin + '/auth/google/callback';
         window.location.assign(`${supabaseUrl}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`);
     }
@@ -56,8 +64,8 @@ export function CustomerAuthPage({ business, user, onUser, redirectToBooking = f
                 {mode === 'login' && <p className="muted">{goToBooking ? 'Please sign in or create a customer account to book a wash.' : `Sign in to your customer account at ${business.settings.name}.`}</p>}
                 {mode === 'forgot' && <p className="muted">Enter the email address on your account to request a reset link.</p>}
                 {isCustomer && mode === 'login' ? <a className="button primary" href={goToBooking ? bookingUrl : '/portal'}>{goToBooking ? 'Continue to booking' : 'Open my portal'} <ArrowRight size={17}/></a> : <>
-                    {initialError && <Message error={initialError}/>}
-                    {(mode === 'login' || mode === 'register') && supabaseUrl && <>
+                    {authError && <Message error={authError}/>}
+                    {(mode === 'login' || mode === 'register') && (directGoogleAuth || supabaseUrl) && <>
                         <button type="button" className="button outline google-button" onClick={continueWithGoogle}>
                             <GoogleIcon/> Continue with Google (Gmail)
                         </button>

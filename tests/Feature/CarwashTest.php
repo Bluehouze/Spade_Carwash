@@ -249,4 +249,70 @@ class CarwashTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('email');
     }
+
+    public function test_direct_google_oauth_creates_customer_blocks_staff_and_validates_state(): void
+    {
+        config([
+            'app.site' => 'customer',
+            'services.google.client_id' => 'test-client-id',
+            'services.google.client_secret' => 'test-client-secret',
+            'services.google.redirect' => 'https://spade-carwash.onrender.com/auth/google/callback',
+        ]);
+
+        $redirect = $this->get('/auth/google/redirect?next=/book');
+        $redirect->assertRedirect();
+        $location = (string) $redirect->headers->get('Location');
+        $this->assertStringStartsWith('https://accounts.google.com/o/oauth2/v2/auth?', $location);
+
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $params);
+        $this->assertSame('test-client-id', $params['client_id'] ?? null);
+        $this->assertSame('openid email profile', $params['scope'] ?? null);
+        $this->assertNotEmpty($params['state'] ?? null);
+
+        $this->get('/auth/google/callback?code=abc&state=wrong-state')
+            ->assertRedirectContains('/login?google_error=');
+        $this->assertGuest();
+
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'google-access-token'], 200),
+            'https://openidconnect.googleapis.com/v1/userinfo' => Http::sequence()
+                ->push([
+                    'email' => 'Customer.Direct@gmail.com',
+                    'email_verified' => true,
+                    'name' => 'Jamie Customer',
+                ], 200)
+                ->push([
+                    'email' => 'staff-direct@gmail.com',
+                    'email_verified' => true,
+                    'name' => 'Staff Member',
+                ], 200),
+        ]);
+
+        $freshRedirect = $this->get('/auth/google/redirect?next=/book');
+        parse_str((string) parse_url((string) $freshRedirect->headers->get('Location'), PHP_URL_QUERY), $freshParams);
+
+        $this->get('/auth/google/callback?code=valid-code&state='.$freshParams['state'])
+            ->assertRedirect('/book');
+        $this->assertAuthenticated();
+
+        $customer = User::where('email', 'customer.direct@gmail.com')->first();
+        $this->assertNotNull($customer);
+        $this->assertSame('customer', $customer->role);
+        $this->assertSame('Jamie Customer', $customer->name);
+        $this->assertNotNull($customer->email_verified_at);
+
+        $this->postJson('/api/logout')->assertOk();
+
+        User::factory()->create(['email' => 'staff-direct@gmail.com', 'role' => 'staff']);
+        $staffRedirect = $this->get('/auth/google/redirect');
+        parse_str((string) parse_url((string) $staffRedirect->headers->get('Location'), PHP_URL_QUERY), $staffParams);
+
+        $this->get('/auth/google/callback?code=staff-code&state='.$staffParams['state'])
+            ->assertRedirectContains('/login?google_error=');
+        $this->assertGuest();
+
+        config(['app.site' => 'admin']);
+        $this->get('/auth/google/redirect')->assertNotFound();
+        $this->get('/auth/google/callback')->assertNotFound();
+    }
 }
